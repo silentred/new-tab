@@ -6,6 +6,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragMoveEvent,
   type DragOverEvent,
 } from '@dnd-kit/core'
 import {
@@ -17,7 +18,7 @@ import {
 } from '@dnd-kit/sortable'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Bookmarks } from '@newtab/shared'
-import { boardCollisionDetection, commitDrop, type Drag, type Target } from './drop.ts'
+import { boardCollisionDetection, commitDrop, placement, type Drag, type Target } from './drop.ts'
 import type { Edit } from './model.ts'
 
 type Edge = 'before' | 'after'
@@ -36,7 +37,7 @@ function useBoardState(): BoardState {
   return state
 }
 
-function targetFrom(event: DragOverEvent | DragEndEvent, pointerX: number | undefined): Target | null {
+function targetFrom(event: DragMoveEvent | DragOverEvent | DragEndEvent, pointerX: number | undefined): Target | null {
   const target = event.over?.data.current?.target as Target | undefined
   if (!target) return null
   if (!target.site) return target
@@ -44,23 +45,6 @@ function targetFrom(event: DragOverEvent | DragEndEvent, pointerX: number | unde
     ? event.active.rect.current.translated.left + event.active.rect.current.translated.width / 2
     : undefined)
   return { ...target, after: x === undefined ? false : x > event.over!.rect.left + event.over!.rect.width / 2 }
-}
-
-function indicatorFor(doc: Bookmarks, drag: Drag, target: Target): Indicator {
-  if (drag.kind === 'group') {
-    const from = doc.groups.findIndex((group) => group.id === drag.id)
-    const to = doc.groups.findIndex((group) => group.id === target.group)
-    return { target, edge: from >= 0 && from < to ? 'after' : 'before' }
-  }
-  if (!target.site) return { target }
-  const sourceGroup = doc.groups.find((group) => group.sites.some((site) => site.id === drag.id))
-  const targetGroup = doc.groups.find((group) => group.id === target.group)
-  const from = sourceGroup?.sites.findIndex((site) => site.id === drag.id) ?? -1
-  const to = targetGroup?.sites.findIndex((site) => site.id === target.site) ?? -1
-  const edge = sourceGroup === targetGroup && from >= 0 && from < to
-    ? 'after'
-    : target.after ? 'after' : 'before'
-  return { target, edge }
 }
 
 export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: Edit) => Promise<void>; children: ReactNode }) {
@@ -80,10 +64,11 @@ export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: 
     return () => window.removeEventListener('pointermove', rememberPointer)
   }, [])
 
-  function updateIndicator(event: DragOverEvent) {
+  function updateIndicator(event: DragMoveEvent | DragOverEvent) {
     const drag = event.active.data.current?.drag as Drag | undefined
     const target = targetFrom(event, event.activatorEvent instanceof KeyboardEvent ? undefined : pointerX.current)
-    setIndicator(drag && target ? indicatorFor(doc, drag, target) : null)
+    const next = drag ? placement(doc, drag, target) : null
+    setIndicator(next && { target: next.target, edge: next.edge })
   }
 
   function finishDrag(event: DragEndEvent) {
@@ -116,6 +101,7 @@ export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: 
       sensors={sensors}
       collisionDetection={boardCollisionDetection}
       onDragStart={() => setIndicator(null)}
+      onDragMove={updateIndicator}
       onDragOver={updateIndicator}
       onDragCancel={() => setIndicator(null)}
       onDragEnd={finishDrag}

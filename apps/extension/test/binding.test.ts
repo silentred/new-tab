@@ -156,6 +156,7 @@ test('settings session blocks stale pushes and keeps binding metadata through lo
         setAccessLevel: async () => {},
       },
     },
+    permissions: { contains: async () => true },
   } as unknown as typeof chrome
 
   await import('../src/background.ts')
@@ -180,11 +181,20 @@ test('settings session blocks stale pushes and keeps binding metadata through lo
   continueBindRead?.(Response.json(doc, { headers: { ETag: '"cloud"' } }))
   const stale = await channel.next() as { kind: string; code: string }
   assert.deepEqual(stale, { kind: 'error', code: 'stale' })
+  const refreshed = await channel.next() as { kind: string }
+  assert.equal(refreshed.kind, 'compared')
   assert.equal(requests.filter((request) => request.method === 'PUT').length, 0)
+  assert.equal(requests.filter((request) => request.url.startsWith('https://old.test')).length, 0)
   assert.equal(saved.pending, true)
   assert.equal(saved.binding?.etag, '"old"')
   assert.equal(saved.binding?.token, 'old-secret')
   assert.ok(saved.backup)
+
+  channel.send({ kind: 'cancel' })
+  await channel.next()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(requests.filter((request) => request.url.startsWith('https://old.test')).length, 1)
+  assert.equal(requests.filter((request) => request.url.startsWith('https://old.test') && request.method === 'PUT').length, 1)
 })
 
 test('a new settings port invalidates the previous comparison', async () => {

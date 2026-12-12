@@ -210,6 +210,17 @@ export function serveSettingsPort(
     }
   }
 
+  const compareCandidate = async (candidate: Credentials, expectedGeneration: number): Promise<void> => {
+    const remote = await dependencies.createCloud(candidate).read()
+    if (generation !== expectedGeneration) return
+    const state = await dependencies.store.read()
+    if (generation !== expectedGeneration) return
+    const view = compare(state, remote)
+    const session = dependencies.id()
+    active = { candidate, view, session, committing: false }
+    send({ kind: 'compared', view, session })
+  }
+
   const preview = async (raw: Credentials): Promise<void> => {
     invalidate()
     claim()
@@ -223,14 +234,7 @@ export function serveSettingsPort(
         return
       }
       release = resume
-      const remote = await dependencies.createCloud(candidate).read()
-      if (generation !== currentGeneration) return
-      const state = await dependencies.store.read()
-      if (generation !== currentGeneration) return
-      const view = compare(state, remote)
-      const session = dependencies.id()
-      active = { candidate, view, session, committing: false }
-      send({ kind: 'compared', view, session })
+      await compareCandidate(candidate, currentGeneration)
     } catch (error) {
       if (resume !== undefined && release !== resume) resume()
       if (generation === currentGeneration) {
@@ -240,9 +244,16 @@ export function serveSettingsPort(
     }
   }
 
-  const recompare = async (candidate: Credentials, code: string): Promise<void> => {
+  const recompare = async (candidate: Credentials, code: string, expectedGeneration: number): Promise<void> => {
     send({ kind: 'error', code })
-    await preview(candidate)
+    try {
+      await compareCandidate(candidate, expectedGeneration)
+    } catch (error) {
+      if (generation !== expectedGeneration) return
+      stopPause()
+      relinquish()
+      send({ kind: 'error', code: errorCode(error) })
+    }
   }
 
   const bind = async (direction: Direction, session: string): Promise<void> => {
@@ -297,9 +308,11 @@ export function serveSettingsPort(
     } catch (error) {
       if (generation !== currentGeneration || active !== selected) return
       active = undefined
-      stopPause()
-      relinquish()
-      if (connected) await recompare(selected.candidate, errorCode(error))
+      if (connected) await recompare(selected.candidate, errorCode(error), currentGeneration)
+      else {
+        stopPause()
+        relinquish()
+      }
     }
   }
 

@@ -4,6 +4,7 @@ import type { Edit } from './model.ts'
 
 export type Drag = { kind: 'group' | 'site'; id: string }
 export type Target = { group: string; site?: string; after?: boolean }
+export type Placement = { target: Target; edge?: 'before' | 'after'; action: Edit | null }
 export const DROP_SAVE_ERROR = '保存排序失败，请重试。'
 
 export const boardCollisionDetection: CollisionDetection = (args) => {
@@ -43,15 +44,20 @@ export const boardCollisionDetection: CollisionDetection = (args) => {
     .sort((a, b) => a.data.value - b.data.value)
 }
 
-export function drop(doc: Bookmarks, drag: Drag, over: Target | null): Edit | null {
+export function placement(doc: Bookmarks, drag: Drag, over: Target | null): Placement | null {
   if (!over) return null
   const groupIndex = doc.groups.findIndex((group) => group.id === over.group)
   if (groupIndex < 0) return null
 
   if (drag.kind === 'group') {
-    return drag.id === over.group
+    const sourceIndex = doc.groups.findIndex((group) => group.id === drag.id)
+    return {
+      target: over,
+      edge: sourceIndex >= 0 && sourceIndex < groupIndex ? 'after' : 'before',
+      action: drag.id === over.group
       ? null
-      : { kind: 'moveGroup', id: drag.id, index: groupIndex }
+      : { kind: 'moveGroup', id: drag.id, index: groupIndex },
+    }
   }
 
   const sites = doc.groups[groupIndex].sites
@@ -61,12 +67,26 @@ export function drop(doc: Bookmarks, drag: Drag, over: Target | null): Edit | nu
     : sites.length
   if (targetIndex < 0) return null
 
-  const index = oldIndex >= 0
+  const sameGroup = oldIndex >= 0
+  const index = sameGroup
     ? Math.min(targetIndex, sites.length - 1)
     : targetIndex + Number(Boolean(over.site && over.after))
-  return index === oldIndex
-    ? null
-    : { kind: 'moveSite', id: drag.id, group: over.group, index }
+  const edge = over.site
+    ? sameGroup
+      ? oldIndex < targetIndex ? 'after' : 'before'
+      : over.after ? 'after' : 'before'
+    : undefined
+  return {
+    target: over,
+    edge,
+    action: index === oldIndex
+      ? null
+      : { kind: 'moveSite', id: drag.id, group: over.group, index },
+  }
+}
+
+export function drop(doc: Bookmarks, drag: Drag, over: Target | null): Edit | null {
+  return placement(doc, drag, over)?.action ?? null
 }
 
 export async function commitDrop(
