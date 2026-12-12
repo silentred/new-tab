@@ -1,0 +1,31 @@
+apps/extension/src/Icon.tsx
+  s_cd86b2a2736856::t_1234b6dc8c23f6 1-35
+apps/extension/public/manifest.json
+  s_cd86b2a2736856::t_1234b6dc8c23f6 5
+apps/extension/src/home.tsx
+  s_cd86b2a2736856::t_1234b6dc8c23f6 5,16,18
+apps/extension/src/Editor.tsx
+  s_cd86b2a2736856::t_1234b6dc8c23f6 3-4,32-37,55-56,154-159,165,179-184,208
+apps/extension/src/home.css
+  s_cd86b2a2736856::t_1234b6dc8c23f6 42-43
+apps/extension/src/icon-model.ts
+  s_cd86b2a2736856::t_1234b6dc8c23f6 1-14
+apps/extension/test/icon.test.ts
+  s_cd86b2a2736856::t_4ae260cbc3e754 1-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8df0856b48ead8f4503c9108a1ce5d40f38e980b",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": null
+    }
+  }
+}
