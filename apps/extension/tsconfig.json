@@ -3,7 +3,7 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["node", "chrome"]
+    "types": ["node", "chrome", "vite/client"]
   },
   "include": ["src", "test"]
 }
