@@ -1,13 +1,10 @@
 import {
-  closestCenter,
   DndContext,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
-  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
 } from '@dnd-kit/core'
@@ -20,13 +17,14 @@ import {
 } from '@dnd-kit/sortable'
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Bookmarks } from '@newtab/shared'
-import { drop, type Drag, type Target } from './drop.ts'
+import { boardCollisionDetection, commitDrop, type Drag, type Target } from './drop.ts'
 import type { Edit } from './model.ts'
 
 type Edge = 'before' | 'after'
 type Indicator = { target: Target; edge?: Edge }
 type BoardState = {
   indicator: Indicator | null
+  emptyGroups: ReadonlySet<string>
   consumeClick: (id: string, event: MouseEvent<HTMLAnchorElement>) => boolean
 }
 
@@ -67,8 +65,10 @@ function indicatorFor(doc: Bookmarks, drag: Drag, target: Target): Indicator {
 
 export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: Edit) => Promise<void>; children: ReactNode }) {
   const [indicator, setIndicator] = useState<Indicator | null>(null)
+  const [saveError, setSaveError] = useState('')
   const pointerX = useRef<number | undefined>(undefined)
   const suppressedSite = useRef<string | null>(null)
+  const emptyGroups = useMemo(() => new Set(doc.groups.filter((group) => group.sites.length === 0).map((group) => group.id)), [doc.groups])
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -80,31 +80,6 @@ export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: 
     return () => window.removeEventListener('pointermove', rememberPointer)
   }, [])
 
-  const collisionDetection: CollisionDetection = (args) => {
-    const drag = args.active.data.current?.drag as Drag | undefined
-    if (!drag) return []
-    const accepted = (accept: string) => args.droppableContainers.filter((container) => container.data.current?.accept === accept)
-    if (drag.kind === 'group') {
-      const groups = accepted('group')
-      return args.pointerCoordinates
-        ? pointerWithin({ ...args, droppableContainers: groups })
-        : closestCenter({ ...args, droppableContainers: groups })
-    }
-    const sites = accepted('site')
-    const zones = accepted('zone')
-    if (args.pointerCoordinates) {
-      const siteHits = pointerWithin({ ...args, droppableContainers: sites })
-      if (siteHits.length > 0) return siteHits
-      const zoneHits = pointerWithin({ ...args, droppableContainers: zones })
-      if (zoneHits.length > 0) return zoneHits
-      return []
-    } else {
-      const siteHits = closestCenter({ ...args, droppableContainers: sites })
-      if (siteHits.length > 0) return siteHits
-    }
-    return closestCenter({ ...args, droppableContainers: zones })
-  }
-
   function updateIndicator(event: DragOverEvent) {
     const drag = event.active.data.current?.drag as Drag | undefined
     const target = targetFrom(event, event.activatorEvent instanceof KeyboardEvent ? undefined : pointerX.current)
@@ -113,6 +88,7 @@ export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: 
 
   function finishDrag(event: DragEndEvent) {
     setIndicator(null)
+    setSaveError('')
     const drag = event.active.data.current?.drag as Drag | undefined
     if (!drag) return
     if (drag.kind === 'site') {
@@ -122,23 +98,23 @@ export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: 
       }, 0)
     }
     const x = event.activatorEvent instanceof KeyboardEvent ? undefined : pointerX.current
-    const action = drop(doc, drag, targetFrom(event, x))
-    if (action) void save(action)
+    void commitDrop(doc, drag, targetFrom(event, x), save).then(setSaveError)
   }
 
   const state = useMemo<BoardState>(() => ({
     indicator,
+    emptyGroups,
     consumeClick(id, event) {
       if (suppressedSite.current !== id) return false
       suppressedSite.current = null
       return !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
     },
-  }), [indicator])
+  }), [emptyGroups, indicator])
 
   return <BoardContext value={state}>
     <DndContext
       sensors={sensors}
-      collisionDetection={collisionDetection}
+      collisionDetection={boardCollisionDetection}
       onDragStart={() => setIndicator(null)}
       onDragOver={updateIndicator}
       onDragCancel={() => setIndicator(null)}
@@ -147,6 +123,7 @@ export function Board({ doc, save, children }: { doc: Bookmarks; save: (action: 
       <SortableContext items={doc.groups.map((group) => `group/${group.id}`)} strategy={verticalListSortingStrategy}>
         {children}
       </SortableContext>
+      {saveError && <p role="alert" style={{ gridColumn: '1 / -1', margin: 0, color: '#b5464e' }}>{saveError}</p>}
     </DndContext>
   </BoardContext>
 }
@@ -183,10 +160,10 @@ export function useSiteDrag(group: string, id: string) {
 }
 
 export function useSiteZone(group: string) {
-  const { indicator } = useBoardState()
+  const { emptyGroups, indicator } = useBoardState()
   const droppable = useDroppable({
     id: `zone/${group}`,
-    data: { accept: 'zone', target: { group } satisfies Target },
+    data: { accept: 'zone', empty: emptyGroups.has(group), target: { group } satisfies Target },
   })
   return {
     ...droppable,

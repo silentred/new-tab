@@ -20,3 +20,11 @@
 - `pnpm --filter @newtab/extension smoke` passed.
 - `git diff --check` passed.
 - Chrome for Testing 147 passed real pointer-input checks documented in `apps/extension/test/chrome.md`: site reorder both directions and across rows, cross-group move with URL preserved, group title moves both directions, empty-group drop, one revision per drop, reload persistence, no navigation after drag, Esc cancellation without a revision change, and offline local persistence with `navigator.onLine === false`.
+
+## Review Round 1
+
+- Save failures are caught at the drop boundary and surfaced by `Board` as an inline `role="alert"`; the regression verifies the original move action reaches `save` and a rejected promise returns the visible error.
+- Keyboard site collision candidates now include empty-group zones. Rectangle intersection and nearest-edge distance avoid the full-width-zone center bias that previously returned the active site after ArrowDown.
+- Pointer collision remains site-first and has explicit regression coverage.
+- Focused verification: `node --test apps/extension/test/board.test.ts apps/extension/test/drop.test.ts` passed 5/5; extension typecheck, Vite build, smoke test, and `git diff --check` passed.
+- Chrome for Testing 147 confirmed the exact keyboard flow against the rebuilt extension: focus `.site-drag-handle`, Space, ArrowDown, Space moved the site into the empty group.
