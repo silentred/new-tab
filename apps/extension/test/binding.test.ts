@@ -268,6 +268,172 @@ test('disconnecting a settings port ignores its late preview response', async ()
   await new Promise((resolve) => setTimeout(resolve, 0))
 })
 
+test('cancelled PUT preserves the prior binding and cannot invalidate a superseding port', async () => {
+  const doc = initial('2026-12-12T00:00:00.000Z')
+  let saved: Local = {
+    doc,
+    revision: 2,
+    pending: true,
+    binding: {
+      id: 'old-id',
+      base: 'https://old.test',
+      token: 'old-secret',
+      etag: '"old"',
+      lastSync: '2026-12-11T00:00:00.000Z',
+    },
+  }
+  let connect: ((port: chrome.runtime.Port) => void) | undefined
+  let finishPut: ((response: Response) => void) | undefined
+  let putStarted: (() => void) | undefined
+  const writing = new Promise<void>((resolve) => { putStarted = resolve })
+  globalThis.fetch = (async (input, init) => {
+    const request = new Request(input, init)
+    if (request.method === 'PUT') {
+      putStarted?.()
+      return new Promise<Response>((resolve) => { finishPut = resolve })
+    }
+    return Response.json(doc, { headers: { ETag: '"cloud"' } })
+  }) as typeof fetch
+  globalThis.chrome = {
+    runtime: {
+      id: 'extension-id',
+      getURL: (path: string) => `chrome-extension://extension-id/${path}`,
+      onConnect: { addListener: (listener: (port: chrome.runtime.Port) => void) => { connect = listener } },
+      onMessage: { addListener: () => {} },
+    },
+    storage: {
+      local: {
+        get: async () => ({ state: structuredClone(saved) }),
+        set: async ({ state }: { state: Local }) => { saved = structuredClone(state) },
+        setAccessLevel: async () => {},
+      },
+    },
+  } as unknown as typeof chrome
+
+  await import(`../src/background.ts?cancel-put=${Date.now()}`)
+  assert.ok(connect)
+  const first = portHarness()
+  const second = portHarness()
+  connect(first.port)
+  connect(second.port)
+  first.send({ kind: 'preview', candidate: { base: 'https://first.test', token: 'first-secret' } })
+  const firstView = await first.next() as { session: string }
+  first.send({ kind: 'bind', direction: 'push', session: firstView.session })
+  await writing
+  first.send({ kind: 'cancel' })
+  second.send({ kind: 'preview', candidate: { base: 'https://second.test', token: 'second-secret' } })
+  const secondView = await second.next() as { session: string }
+  finishPut?.(new Response(null, { status: 204, headers: { ETag: '"first-write"' } }))
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  second.send({ kind: 'bind', direction: 'pull', session: secondView.session })
+
+  assert.deepEqual(await second.next(), {
+    kind: 'status',
+    base: 'https://second.test',
+    enabled: true,
+    pending: false,
+  })
+  assert.equal(saved.revision, 3)
+  assert.equal(saved.backup?.updatedAt, doc.updatedAt)
+  assert.equal(saved.binding?.base, 'https://second.test')
+})
+
+test('cancel during pull persistence restores the prior state before queued status reads', async () => {
+  const local = initial('2026-12-12T00:00:00.000Z')
+  const remote = initial('2026-12-13T00:00:00.000Z')
+  const prior: Local = {
+    doc: local,
+    revision: 4,
+    pending: true,
+    binding: {
+      id: 'old-id',
+      base: 'https://old.test',
+      token: 'old-secret',
+      etag: '"old"',
+      lastSync: '2026-12-11T00:00:00.000Z',
+    },
+  }
+  let saved = structuredClone(prior)
+  let connect: ((port: chrome.runtime.Port) => void) | undefined
+  let finishSave: (() => void) | undefined
+  let saveStarted: (() => void) | undefined
+  const saving = new Promise<void>((resolve) => { saveStarted = resolve })
+  let candidateWrites = 0
+  globalThis.fetch = (async () => Response.json(remote, { headers: { ETag: '"remote"' } })) as typeof fetch
+  globalThis.chrome = {
+    runtime: {
+      id: 'extension-id',
+      getURL: (path: string) => `chrome-extension://extension-id/${path}`,
+      onConnect: { addListener: (listener: (port: chrome.runtime.Port) => void) => { connect = listener } },
+      onMessage: { addListener: () => {} },
+    },
+    storage: {
+      local: {
+        get: async () => ({ state: structuredClone(saved) }),
+        set: async ({ state }: { state: Local }) => {
+          if (state.binding?.base === 'https://new.test') {
+            candidateWrites += 1
+            saveStarted?.()
+            await new Promise<void>((resolve) => { finishSave = resolve })
+          }
+          saved = structuredClone(state)
+        },
+        setAccessLevel: async () => {},
+      },
+    },
+  } as unknown as typeof chrome
+
+  await import(`../src/background.ts?cancel-save=${Date.now()}`)
+  assert.ok(connect)
+  const channel = portHarness()
+  connect(channel.port)
+  channel.send({ kind: 'preview', candidate: { base: 'https://new.test', token: 'new-secret' } })
+  const view = await channel.next() as { session: string }
+  channel.send({ kind: 'bind', direction: 'pull', session: view.session })
+  await saving
+  channel.send({ kind: 'cancel' })
+  finishSave?.()
+
+  assert.deepEqual(await channel.next(), {
+    kind: 'status',
+    base: 'https://old.test',
+    enabled: true,
+    pending: true,
+  })
+  assert.equal(candidateWrites, 1)
+  assert.deepEqual(saved, prior)
+})
+
+test('status reports storage failures as structured service errors', async () => {
+  let connect: ((port: chrome.runtime.Port) => void) | undefined
+  globalThis.chrome = {
+    runtime: {
+      id: 'extension-id',
+      getURL: (path: string) => `chrome-extension://extension-id/${path}`,
+      onConnect: { addListener: (listener: (port: chrome.runtime.Port) => void) => { connect = listener } },
+      onMessage: { addListener: () => {} },
+    },
+    storage: {
+      local: {
+        get: async () => { throw new Error('storage unavailable') },
+        set: async () => {},
+        setAccessLevel: async () => {},
+      },
+    },
+  } as unknown as typeof chrome
+
+  await import(`../src/background.ts?status-failure=${Date.now()}`)
+  assert.ok(connect)
+  const channel = portHarness()
+  connect(channel.port)
+  channel.send({ kind: 'status' })
+
+  assert.deepEqual(await Promise.race([
+    channel.next(),
+    new Promise((resolve) => setTimeout(() => resolve('timeout'), 100)),
+  ]), { kind: 'error', code: 'service' })
+})
+
 test('pull commits cloud document, local backup, and new binding in one state write', async () => {
   const local = initial('2026-12-12T00:00:00.000Z')
   const remote = initial('2026-12-13T00:00:00.000Z')

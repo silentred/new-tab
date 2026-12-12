@@ -144,7 +144,6 @@ export function serveSettingsPort(
     view: Comparison
     session: string
     committing: boolean
-    writeStarted: boolean
   } | undefined
 
   const send = (response: SettingsResponse) => {
@@ -174,7 +173,13 @@ export function serveSettingsPort(
     if (previous !== invalidate) previous?.()
     activeSettingsSession = invalidate
   }
-  const status = async () => send(publicStatus(await dependencies.store.read()))
+  const status = async () => {
+    try {
+      send(publicStatus(await dependencies.store.read()))
+    } catch (error) {
+      send({ kind: 'error', code: errorCode(error) })
+    }
+  }
 
   const preview = async (raw: Credentials): Promise<void> => {
     invalidate()
@@ -195,7 +200,7 @@ export function serveSettingsPort(
       if (generation !== currentGeneration) return
       const view = compare(state, remote)
       const session = dependencies.id()
-      active = { candidate, view, session, committing: false, writeStarted: false }
+      active = { candidate, view, session, committing: false }
       send({ kind: 'compared', view, session })
     } catch (error) {
       if (resume !== undefined && release !== resume) resume()
@@ -229,35 +234,39 @@ export function serveSettingsPort(
       let etag = selected.view.etag
       if (direction === 'push') {
         if (generation !== currentGeneration || active !== selected) return
-        selected.writeStarted = true
         etag = await api.write(doc, selected.view.etag)
       }
       if (!etag) throw new CloudError('invalid')
-      if (!selected.writeStarted && (generation !== currentGeneration || active !== selected)) return
-      const next = await dependencies.store.update((current) => {
-        if (current.revision !== selected.view.revision) throw new CloudError('stale')
-        return {
-          ...current,
-          doc,
-          revision: current.revision + 1,
-          pending: false,
-          issue: undefined,
-          backup: direction === 'pull' ? current.doc : current.backup,
-          binding: {
-            ...selected.candidate,
-            id: dependencies.id(),
-            etag,
-            lastSync: dependencies.now(),
-          },
-        }
-      })
-      if (!selected.writeStarted && (generation !== currentGeneration || active !== selected)) return
+      if (generation !== currentGeneration || active !== selected) return
+      const bindingId = dependencies.id()
+      const result = await dependencies.store.guardedUpdate(
+        (current) => {
+          if (generation !== currentGeneration || active !== selected) return current
+          if (current.revision !== selected.view.revision) throw new CloudError('stale')
+          return {
+            ...current,
+            doc,
+            revision: current.revision + 1,
+            pending: false,
+            issue: undefined,
+            backup: direction === 'pull' ? current.doc : current.backup,
+            binding: {
+              ...selected.candidate,
+              id: bindingId,
+              etag,
+              lastSync: dependencies.now(),
+            },
+          }
+        },
+        () => generation === currentGeneration && active === selected,
+      )
+      if (!result.committed) return
       active = undefined
       stopPause()
       relinquish()
-      send(publicStatus(next))
+      send(publicStatus(result.state))
     } catch (error) {
-      if (!selected.writeStarted && (generation !== currentGeneration || active !== selected)) return
+      if (generation !== currentGeneration || active !== selected) return
       active = undefined
       stopPause()
       relinquish()
@@ -291,14 +300,13 @@ export function serveSettingsPort(
     else if (input.kind === 'bind') void bind(input.direction, input.session)
     else if (input.kind === 'disconnect') void turnOff()
     else if (input.kind === 'cancel') {
-      if (active?.writeStarted) return
       invalidate()
       void status()
     } else void status()
   })
   port.onDisconnect.addListener(() => {
     connected = false
-    if (!active?.writeStarted) invalidate()
+    invalidate()
   })
 }
 

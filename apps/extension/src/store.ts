@@ -78,5 +78,23 @@ export function stateStore(io: IO) {
       await io.save(state)
       return structuredClone(state)
     }),
+    guardedUpdate: (change: (state: Local) => Local, valid: () => boolean) => run(async () => {
+      const prior = await load()
+      if (!valid()) return { state: structuredClone(prior), committed: false }
+      const next = validate(change(structuredClone(prior)))
+      if (!valid()) return { state: structuredClone(prior), committed: false }
+
+      await io.save(next)
+      if (valid()) return { state: structuredClone(next), committed: true }
+
+      const current = await io.load()
+      if (current === undefined) return { state: structuredClone(prior), committed: false }
+      const checked = validate(current)
+      if (JSON.stringify(checked) === JSON.stringify(next)) {
+        await io.save(prior)
+        return { state: structuredClone(prior), committed: false }
+      }
+      return { state: structuredClone(checked), committed: false }
+    }),
   }
 }

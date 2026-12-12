@@ -50,6 +50,41 @@ test('写入失败不污染缓存，也不阻断下一次编辑', async () => {
   assert.equal((await store.read()).revision, 2)
 })
 
+test('guarded cancellation does not restore over a newer persisted state', async () => {
+  let saved: Local | undefined
+  const seed = stateStore({
+    load: async () => saved,
+    save: async (state) => { saved = structuredClone(state) },
+  })
+  const prior = await seed.read()
+  let valid = true
+  let finishSave: (() => void) | undefined
+  let saveStarted: (() => void) | undefined
+  const saving = new Promise<void>((resolve) => { saveStarted = resolve })
+  const store = stateStore({
+    load: async () => structuredClone(saved),
+    save: async (state) => {
+      saved = structuredClone(state)
+      if (state.revision === 1) {
+        saveStarted?.()
+        await new Promise<void>((resolve) => { finishSave = resolve })
+      }
+    },
+  })
+  const update = store.guardedUpdate(
+    (state) => ({ ...state, revision: 1 }),
+    () => valid,
+  )
+  await saving
+  valid = false
+  saved = { ...structuredClone(prior), revision: 2, pending: true }
+  finishSave?.()
+
+  assert.deepEqual(await update, { state: saved, committed: false })
+  assert.equal(saved.revision, 2)
+  assert.equal(saved.pending, true)
+})
+
 test('只接受扩展内部的新标签页消息', async () => {
   let listener: Parameters<typeof chrome.runtime.onMessage.addListener>[0] | undefined
   let saved: Local | undefined

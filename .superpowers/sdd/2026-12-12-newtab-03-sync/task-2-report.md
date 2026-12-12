@@ -31,4 +31,19 @@
 ## Notes
 
 - This task exposes the pause/resume hook but intentionally does not implement scheduled or daily synchronization.
-- A PUT already issued is allowed to finish and reconcile local state; cancel/disconnect does not claim that an in-flight cloud write was undone.
+- A PUT already issued is allowed to settle, but an invalidated session does not persist its candidate binding or claim that the cloud write was undone.
+
+## Round 1 Review Fixes
+
+- Cancel and Port disconnect now always invalidate the session, including after a PUT has started. The request may settle remotely, but its candidate binding is not persisted or replayed after invalidation.
+- A superseding settings Port retains ownership when an earlier request completes.
+- Binding persistence uses a guarded store update. If cancellation occurs while `chrome.storage.local.set` is pending, the store restores the captured prior state before releasing its serialized queue, but only when storage still exactly matches the cancelled candidate.
+- A newer persisted state is never overwritten by guarded rollback.
+- Status storage failures return `{kind:'error',code:'service'}` instead of creating an unhandled rejection.
+
+### Round 1 Regression Evidence
+
+- Red: cancelled PUT caused the superseding bind to fail stale; cancelled pull exposed the new candidate to queued status; failed status reads escaped as unhandled errors.
+- Green: targeted binding/store suite passes 14 tests, including cancellation during PUT, cancellation during asynchronous save, newer-state preservation, superseding Port ownership, and structured status errors.
+- The explicit binding/cloud/model/store set passes 28 tests. The workspace-wide extension test/typecheck commands are temporarily blocked by another lane's untracked `test/icon.test.ts`, which imports the not-yet-present `src/icon-model.ts`; no Task 2 file depends on that module.
+- After that concurrent icon module appeared, the fresh full verification passed: 29 extension tests, 0 failures, and `tsc --noEmit` completed successfully.
