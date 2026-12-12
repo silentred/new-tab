@@ -1,5 +1,5 @@
 import { bodyOf, BodyError } from './body.ts'
-import { KEY, nocache, read, saved } from './objects.ts'
+import { initialize, KEY, nocache, read, saved } from './objects.ts'
 
 export interface WorkerEnv extends Env {
   ACCESS_TOKEN: string
@@ -35,7 +35,8 @@ const worker = {
     if (!authorized(request, env.ACCESS_TOKEN)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401, headers: nocache })
     }
-    if (url.searchParams.has('mode')) {
+    const mode = url.searchParams.get('mode')
+    if (url.searchParams.has('mode') && (request.method !== 'PUT' || mode !== 'initialize')) {
       return Response.json({ error: 'Invalid mode' }, { status: 400, headers: nocache })
     }
 
@@ -57,6 +58,9 @@ const worker = {
       return unavailable()
     }
     try {
+      if (mode === 'initialize') {
+        return await initialize(env.BOOKMARKS, body, request.headers)
+      }
       const obj = await env.BOOKMARKS.put(KEY, body)
       if (!obj) throw new Error('R2 write failed')
       return saved(obj)

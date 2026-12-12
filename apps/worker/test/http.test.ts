@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { EMPTY_CODE, encode, initial, MAX_BYTES } from '@newtab/shared'
 import worker, { type WorkerEnv } from '../src/index.ts'
 import { bodyOf, BodyError } from '../src/body.ts'
-import { read } from '../src/objects.ts'
+import { BACKUP, read } from '../src/objects.ts'
 
 async function unusedPort() {
   const server = createServer()
@@ -93,6 +93,14 @@ test('isolated R2 lifecycle', async (t) => {
   assert.equal((await put('{}')).status, 400)
   assert.equal((await put('a'.repeat(2097153))).status, 413)
   assert.equal((await put(encode(doc), {}, '?mode=replace')).status, 400)
+  const init = '?mode=initialize'
+  assert.equal((await put(encode(doc), {}, init)).status, 400)
+  assert.equal((await put(encode(doc), {
+    'If-Match': '"missing"',
+    'If-None-Match': '*',
+  }, init)).status, 400)
+  assert.equal((await put(encode(doc), { 'If-None-Match': '*' }, init)).status, 204)
+  assert.equal((await put(encode(doc), { 'If-None-Match': '*' }, init)).status, 412)
   const saved = await put(encode(doc))
   assert.equal(saved.status, 204)
   const etag = saved.headers.get('ETag')
@@ -101,6 +109,15 @@ test('isolated R2 lifecycle', async (t) => {
   assert.equal(cached.status, 304)
   doc.groups[0].name = '第二次写入'
   assert.equal((await put(encode(doc))).status, 204)
+  assert.deepEqual(await (await fetch(url, { headers: auth })).json(), doc)
+  assert.equal((await put(encode(doc), { 'If-Match': etag }, init)).status, 412)
+  const latest = (await fetch(url, { headers: auth })).headers.get('ETag')
+  assert.ok(latest)
+  doc.groups[0].name = '主动覆盖'
+  const initialized = await put(encode(doc), { 'If-Match': latest }, init)
+  assert.equal(initialized.status, 204)
+  assert.ok(initialized.headers.get('ETag'))
+  assert.equal(await initialized.text(), '')
   assert.deepEqual(await (await fetch(url, { headers: auth })).json(), doc)
 })
 
@@ -247,4 +264,47 @@ test('R2 failures return a private service-unavailable response', async (t) => {
 
   assert.equal(response.status, 503)
   assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+})
+
+test('a failed initialize backup returns 503 without writing the main object', async (t) => {
+  const document = encode(initial('2026-12-12T00:00:00.000Z'))
+  const writes: string[] = []
+  const bucket = {
+    async get() {
+      return {
+        httpEtag: '"revision-1"',
+        etag: 'revision-1',
+        async text() { return document },
+      }
+    },
+    async put(key: string) {
+      writes.push(key)
+      throw new Error('backup unavailable')
+    },
+  } as unknown as R2Bucket
+  const env = { ACCESS_TOKEN: 'secret', BOOKMARKS: bucket } as WorkerEnv
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual?: (a: ArrayBufferView, b: ArrayBufferView) => boolean
+  }
+  const original = subtle.timingSafeEqual
+  subtle.timingSafeEqual = (a, b) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
+    .equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength))
+  t.after(() => { subtle.timingSafeEqual = original })
+
+  const response = await worker.fetch(
+    new Request('https://worker.test/v1/bookmarks?mode=initialize', {
+      method: 'PUT',
+      headers: {
+        Authorization: 'Bearer secret',
+        'Content-Type': 'application/json',
+        'If-Match': '"revision-1"',
+      },
+      body: document,
+    }),
+    env,
+  )
+
+  assert.equal(response.status, 503)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+  assert.deepEqual(writes, [BACKUP])
 })
