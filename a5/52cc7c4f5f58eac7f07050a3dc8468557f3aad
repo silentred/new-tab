@@ -1,0 +1,21 @@
+package.json
+  s_cd86b2a2736856::t_6223e92775d27c 1-16
+packages/shared/src/index.ts
+  s_cd86b2a2736856::t_d6e8ae03a9bc4a 1-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a552cc7c4f5f58eac7f07050a3dc8468557f3aad",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
