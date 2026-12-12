@@ -1,0 +1,40 @@
+apps/extension/test/chrome.md
+  s_cd86b2a2736856::t_712f2f921d5a0b 16-17
+  s_cd86b2a2736856::t_97260d265c2eef 18
+  s_cd86b2a2736856::t_0c43d22dc3d4f2 1-15
+apps/extension/src/home.css
+  s_cd86b2a2736856::t_4573bc27cf0b34 30,33-36,46,59-66
+apps/extension/test/drop.test.ts
+  s_cd86b2a2736856::t_a639679d637171 1-39
+.superpowers/sdd/2026-12-12-newtab-01-local/task-6-report.md
+  s_cd86b2a2736856::t_ae17e61c2a6d82 1-21
+  s_cd86b2a2736856::t_97260d265c2eef 22
+apps/extension/src/home.tsx
+  s_cd86b2a2736856::t_889f17b2e661a0 3-4,16-23,30-72,150-158
+apps/extension/src/Board.tsx
+  s_cd86b2a2736856::t_f0ee01455cdcbc 1-69,71-88,90-99,101-109,111-123,126-195
+  s_cd86b2a2736856::t_64ce17457db157 70
+  s_cd86b2a2736856::t_b11f0e2f315f29 89,100,110,124-125
+apps/extension/src/drop.ts
+  s_cd86b2a2736856::t_f1330d9b06fae4 1-31
+apps/extension/package.json
+  s_cd86b2a2736856::t_80cb752f344f73 12-13
+pnpm-lock.yaml
+  s_cd86b2a2736856::t_4994693697addc 20-25,134-155,1371-1395,2203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a470069a040934ee2048819b1f97dbfa8a73e0d",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
