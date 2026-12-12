@@ -20,7 +20,7 @@ pnpm exec wrangler secret put ACCESS_TOKEN
 
 - `apps/worker/wrangler.jsonc` 中的 `BOOKMARKS` 绑定指向 `newtab-bookmarks`。
 - R2 存储桶保持私有：未启用 Public Development URL，未绑定公开自定义域名。
-- 扩展中填写 Wrangler 输出的 Worker HTTPS 地址，并使用完整接口地址 `https://<你的 Worker 域名>/v1/bookmarks`。
+- 扩展中只填写 Wrangler 输出的 Worker HTTPS 基地址，例如 `https://<你的 Worker 域名>`。不要追加 `/v1/bookmarks`，扩展会自行拼接接口路径。
 - 使用刚设置的 Token 验证连接。认证成功但存储桶尚无主对象时，接口返回 `404` 和 `BOOKMARKS_NOT_FOUND`，这表示可首次上传，并非部署失败。其他路径的 `404` 表示服务地址错误。
 
 首次设备按界面提示确认上传本地收藏。接入第二台设备时，为避免用第二台设备的初始数据覆盖已上传内容，应选择「保留云端，覆盖本地」。
@@ -53,6 +53,27 @@ pnpm exec wrangler secret put ACCESS_TOKEN
 5. 重新打开设备并验证云端内容。若设备要求重新绑定，选择「保留云端，覆盖本地」，再逐台恢复同步。
 
 服务只保留最近一次主动覆盖前的云端副本，不是历史版本系统。若主文件和 `previous.json` 都不符合预期，应保留现场并从部署者自己的离线备份恢复。
+
+### 提取本机备份
+
+扩展还会在主动拉取覆盖本地收藏前保存一份本机备份。提取前先暂停同步，并把当前收藏另存一份。仅在该扩展自己的后台 Service Worker 开发者工具中执行以下只读命令。不要在普通网页控制台执行，也不要复制包含 Token 的整份 `state`。
+
+```js
+const backup=(await chrome.storage.local.get('state')).state?.backup
+if(backup)copy(JSON.stringify(backup))
+```
+
+确认复制出的 JSON 是预期收藏并保存到本机私有目录。使用云端时，按上面的私有桶恢复步骤，用已校验的备份内容替换 `users/default/bookmarks.json`，然后重新连接并选择「保留云端，覆盖本地」。
+
+没有部署云端的用户，应先关闭同步，再在扩展后台开发者工具中读取并校验 `backup`。确认备份正确后，可在同一开发者工具中只替换当前状态的收藏文档：
+
+```js
+const {state}=await chrome.storage.local.get('state')
+if(!state?.backup)throw new Error('没有本机备份')
+await chrome.storage.local.set({state:{...state,doc:state.backup,revision:state.revision+1,pending:false}})
+```
+
+这段命令保留当前状态的其他字段。切勿把旧的整份 `state` 复制回去。恢复前另存当前收藏，恢复后重新打开新标签页核对内容。
 
 ## 本地验收
 
