@@ -8,8 +8,9 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { EMPTY_CODE, encode, initial } from '@newtab/shared'
+import { EMPTY_CODE, encode, initial, MAX_BYTES } from '@newtab/shared'
 import worker, { type WorkerEnv } from '../src/index.ts'
+import { bodyOf } from '../src/body.ts'
 import { read } from '../src/objects.ts'
 
 async function unusedPort() {
@@ -60,17 +61,46 @@ test('isolated R2 lifecycle', async (t) => {
   assert.equal(unauthorized.status, 401)
   assert.equal(unauthorized.headers.get('Cache-Control'), 'private, no-store')
 
+  const wrongCredential = await fetch(url, {
+    headers: { Authorization: `Bearer ${'x'.repeat(token.length)}` },
+  })
+  assert.equal(wrongCredential.status, 401)
+
+  const auth = { Authorization: `Bearer ${token}` }
+  const wrongMethod = await fetch(url, { method: 'POST', headers: auth })
+  assert.equal(wrongMethod.status, 405)
+
   const wrongPath = await fetch(`http://127.0.0.1:${port}/not-bookmarks`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers: auth,
   })
   assert.equal(wrongPath.status, 404)
   assert.equal(wrongPath.headers.get('Cache-Control'), 'private, no-store')
   assert.equal(Object.hasOwn(await wrongPath.json(), 'code'), false)
 
-  const empty = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+  const empty = await fetch(url, { headers: auth })
   assert.equal(empty.status, 404)
   assert.equal(empty.headers.get('Cache-Control'), 'private, no-store')
   assert.deepEqual(await empty.json(), { code: EMPTY_CODE })
+
+  const doc = initial(new Date().toISOString())
+  const put = (body: string, headers: Record<string, string> = {}, suffix = '') =>
+    fetch(url + suffix, {
+      method: 'PUT',
+      body,
+      headers: { ...auth, 'Content-Type': 'application/json', ...headers },
+    })
+  assert.equal((await put('{}')).status, 400)
+  assert.equal((await put('a'.repeat(2097153))).status, 413)
+  assert.equal((await put(encode(doc), {}, '?mode=replace')).status, 400)
+  const saved = await put(encode(doc))
+  assert.equal(saved.status, 204)
+  const etag = saved.headers.get('ETag')
+  assert.ok(etag)
+  const cached = await fetch(url, { headers: { ...auth, 'If-None-Match': etag } })
+  assert.equal(cached.status, 304)
+  doc.groups[0].name = '第二次写入'
+  assert.equal((await put(encode(doc))).status, 204)
+  assert.deepEqual(await (await fetch(url, { headers: auth })).json(), doc)
 })
 
 function bucketWith(body: string | null, onCancel?: () => void) {
@@ -121,10 +151,70 @@ test('read identifies an empty private bucket', async () => {
   assert.deepEqual(await response.json(), { code: EMPTY_CODE })
 })
 
+test('body decoding rejects a missing request body', async () => {
+  const request = new Request('https://worker.test/v1/bookmarks', { method: 'PUT' })
+
+  await assert.rejects(bodyOf(request), SyntaxError)
+})
+
+test('body decoding rejects an oversized stream without a content length', async () => {
+  let cancelled = false
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(MAX_BYTES))
+      controller.enqueue(new Uint8Array(1))
+    },
+    cancel() {
+      cancelled = true
+    },
+  })
+  const request = new Request('https://worker.test/v1/bookmarks', {
+    method: 'PUT',
+    body: stream,
+    duplex: 'half',
+  } as RequestInit & { duplex: 'half' })
+
+  await assert.rejects(bodyOf(request), RangeError)
+  assert.equal(cancelled, true)
+})
+
 test('missing access token configuration denies access', async () => {
   const env = { ACCESS_TOKEN: '', BOOKMARKS: bucketWith(null) } as WorkerEnv
   const response = await worker.fetch(new Request('https://worker.test/v1/bookmarks'), env)
 
   assert.equal(response.status, 401)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+})
+
+test('absent access token binding denies access', async () => {
+  const env = { BOOKMARKS: bucketWith(null) } as WorkerEnv
+  const response = await worker.fetch(new Request('https://worker.test/v1/bookmarks'), env)
+
+  assert.equal(response.status, 401)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+})
+
+test('R2 failures return a private service-unavailable response', async (t) => {
+  const bucket = {
+    async get() {
+      throw new Error('R2 unavailable')
+    },
+  } as unknown as R2Bucket
+  const env = { ACCESS_TOKEN: 'secret', BOOKMARKS: bucket } as WorkerEnv
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual?: (a: ArrayBufferView, b: ArrayBufferView) => boolean
+  }
+  const original = subtle.timingSafeEqual
+  subtle.timingSafeEqual = (a, b) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
+    .equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength))
+  t.after(() => { subtle.timingSafeEqual = original })
+  const response = await worker.fetch(
+    new Request('https://worker.test/v1/bookmarks', {
+      headers: { Authorization: 'Bearer secret' },
+    }),
+    env,
+  )
+
+  assert.equal(response.status, 503)
   assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
 })
