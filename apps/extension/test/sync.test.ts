@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initial } from '@newtab/shared'
-import { finish, intent, createSyncScheduler, reconcileSnapshot, watchSync } from '../src/sync.ts'
+import {
+  createSyncScheduler,
+  finish,
+  intent,
+  permissionRevoked,
+  reconcileSnapshot,
+  watchSync,
+} from '../src/sync.ts'
 import { stateStore, type Local } from '../src/store.ts'
 
 test('local pending work wins and stale cloud results cannot overwrite newer edits', () => {
@@ -115,6 +122,97 @@ test('persisted pending work retries after a scheduler restart', async () => {
   assert.equal(uploads, 1)
   assert.equal(memory.saved().pending, false)
   assert.equal(memory.saved().issue, undefined)
+})
+
+test('permission revocation invalidates an in-flight result and preserves auth pause', async () => {
+  const at = '2026-12-13T00:00:00.000Z'
+  const memory = memoryStore({
+    doc: initial(at),
+    revision: 7,
+    pending: true,
+    binding: { id: 'a', base: 'https://a.test', token: 'fake', etag: '"7"', lastSync: at },
+  })
+  let rejectUpload: ((error: Error) => void) | undefined
+  let uploadStarted: (() => void) | undefined
+  const started = new Promise<void>((resolve) => { uploadStarted = resolve })
+  const scheduler = createSyncScheduler({
+    store: memory.store,
+    send: async () => new Promise<Response>((_resolve, reject) => {
+      rejectUpload = reject
+      uploadStarted?.()
+    }),
+    contains: async () => true,
+    now: () => at,
+  })
+
+  const running = scheduler.requestSync()
+  await started
+  await memory.store.update((state) => permissionRevoked(state, ['https://a.test/*']))
+  const revoked = memory.saved()
+  const staleSuccess = finish(
+    revoked,
+    { ...revoked, revision: 7, issue: undefined },
+    { kind: 'uploaded', etag: '"8"' },
+    at,
+  )
+  assert.deepEqual(staleSuccess, revoked)
+  rejectUpload?.(new TypeError('offline'))
+  await running
+
+  assert.equal(memory.saved().revision, 8)
+  assert.equal(memory.saved().issue, 'auth')
+  assert.equal(memory.saved().pending, true)
+  assert.equal(memory.saved().binding?.etag, '"7"')
+})
+
+test('storage failures stay contained and a paused scheduler can resume', async () => {
+  const at = '2026-12-13T00:00:00.000Z'
+  let saved: Local = {
+    doc: initial(at),
+    revision: 1,
+    pending: true,
+    binding: { id: 'a', base: 'https://a.test', token: 'fake', etag: '"1"', lastSync: at },
+  }
+  let failLoad = true
+  let failSave = true
+  const store = stateStore({
+    load: async () => {
+      if (failLoad) {
+        failLoad = false
+        throw new Error('read failed')
+      }
+      return structuredClone(saved)
+    },
+    save: async (next) => {
+      if (failSave) throw new Error('save failed')
+      saved = structuredClone(next)
+    },
+  })
+  let failNetwork = true
+  let uploads = 0
+  const scheduler = createSyncScheduler({
+    store,
+    send: async () => {
+      uploads += 1
+      if (failNetwork) throw new TypeError('offline')
+      return new Response(null, { status: 204, headers: { ETag: '"2"' } })
+    },
+    contains: async () => true,
+    now: () => at,
+  })
+
+  const failedRead = scheduler.requestSync()
+  const resume = await scheduler.pause()
+  await assert.doesNotReject(failedRead)
+  resume()
+
+  await assert.doesNotReject(scheduler.requestSync())
+  assert.equal(uploads, 1)
+  failSave = false
+  failNetwork = false
+  await scheduler.requestSync()
+  assert.equal(uploads, 2)
+  assert.equal(saved.pending, false)
 })
 
 test('binding pause waits for the active request and resumes queued sync once', async () => {

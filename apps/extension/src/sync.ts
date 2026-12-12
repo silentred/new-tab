@@ -23,6 +23,14 @@ export function finish(now: Local, start: Local, result: Result, at: string): Lo
   return next
 }
 
+export function permissionRevoked(state: Local, removedOrigins: readonly string[]): Local {
+  if (!state.binding || state.issue === 'auth') return state
+  const origin = `https://${new URL(state.binding.base).hostname}/*`
+  return removedOrigins.includes(origin)
+    ? { ...state, revision: state.revision + 1, issue: 'auth' }
+    : state
+}
+
 type Store = ReturnType<typeof stateStore>
 type SchedulerDependencies = {
   store: Store
@@ -44,25 +52,32 @@ export function createSyncScheduler(dependencies: SchedulerDependencies) {
     running = (async () => {
       while (wanted && pauses === 0) {
         wanted = false
-        const start = await dependencies.store.read()
-        const mode = intent(start)
-        if (!start.binding || mode === 'idle') continue
-
+        let start: Local | undefined
         try {
-          const origins = [`https://${new URL(start.binding.base).hostname}/*`]
+          start = await dependencies.store.read()
+          const snapshot = start
+          const mode = intent(snapshot)
+          if (!snapshot.binding || mode === 'idle') continue
+          const origins = [`https://${new URL(snapshot.binding.base).hostname}/*`]
           if (!await dependencies.contains({ origins })) throw new CloudError('auth')
-          const api = cloud(start.binding, dependencies.send)
+          const api = cloud(snapshot.binding, dependencies.send)
           const result: Result = mode === 'push'
-            ? { kind: 'uploaded', etag: await api.write(start.doc) }
-            : await api.read(start.binding.etag)
-          await dependencies.store.update((state) => finish(state, start, result, dependencies.now()))
+            ? { kind: 'uploaded', etag: await api.write(snapshot.doc) }
+            : await api.read(snapshot.binding.etag)
+          await dependencies.store.update((state) => finish(state, snapshot, result, dependencies.now()))
         } catch (error) {
+          if (!start) continue
+          const snapshot = start
           const issue = error instanceof CloudError && error.code !== 'stale' ? error.code : 'service'
-          await dependencies.store.update((state) => (
-            state.revision === start.revision && state.binding?.id === start.binding?.id
-              ? { ...state, issue }
-              : state
-          ))
+          try {
+            await dependencies.store.update((state) => (
+              state.revision === snapshot.revision && state.binding?.id === snapshot.binding?.id
+                ? { ...state, issue }
+                : state
+            ))
+          } catch {
+            // A later trigger retries from durable storage after persistence recovers.
+          }
         }
       }
     })().finally(() => { running = undefined })
@@ -71,7 +86,12 @@ export function createSyncScheduler(dependencies: SchedulerDependencies) {
 
   const pause = async (): Promise<() => void> => {
     pauses += 1
-    await running
+    try {
+      await running
+    } catch (error) {
+      pauses -= 1
+      throw error
+    }
     let released = false
     return () => {
       if (released) return

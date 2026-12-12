@@ -402,6 +402,8 @@ test('cancel during pull persistence restores the prior state before queued stat
   })
   assert.equal(candidateWrites, 1)
   assert.deepEqual(saved, prior)
+  channel.send({ kind: 'configuration' })
+  assert.deepEqual(await channel.next(), { kind: 'configuration', base: 'https://old.test' })
 })
 
 test('status reports storage failures as structured service errors', async () => {

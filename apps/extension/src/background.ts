@@ -3,7 +3,7 @@ import { compare, confirm, disconnect, type Comparison, type Direction } from '.
 import { CloudError, cloud, endpoint, type Credentials, type Remote } from './cloud.ts'
 import { edit, type Edit } from './model.ts'
 import { stateStore, type Local } from './store.ts'
-import { createSyncScheduler } from './sync.ts'
+import { createSyncScheduler, permissionRevoked } from './sync.ts'
 
 type Request = { kind: 'read' | 'sync' } | { kind: 'edit'; action: Edit }
 type Response =
@@ -363,10 +363,5 @@ chrome.storage.onChanged?.addListener((changes, areaName) => {
 })
 
 chrome.permissions?.onRemoved?.addListener((permissions) => {
-  const removed = new Set(permissions.origins || [])
-  void store.update((state) => {
-    if (!state.binding) return state
-    const origin = `https://${new URL(state.binding.base).hostname}/*`
-    return removed.has(origin) ? { ...state, issue: 'auth' } : state
-  }).catch(() => undefined)
+  void store.update((state) => permissionRevoked(state, permissions.origins || [])).catch(() => undefined)
 })
