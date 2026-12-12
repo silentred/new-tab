@@ -1,0 +1,33 @@
+apps/extension/tsconfig.json
+  s_cd86b2a2736856::t_4b23bee4dcc793 1-9
+apps/extension/package.json
+  s_cd86b2a2736856::t_4b23bee4dcc793 1-12
+apps/extension/test/model.test.ts
+  s_cd86b2a2736856::t_4b23bee4dcc793 1-54
+apps/extension/src/model.ts
+  s_cd86b2a2736856::t_0fe2fb8830098c 49,52,54,57
+  s_cd86b2a2736856::t_0596c556101d65 1-48,50-51,53,55-56,58-98
+pnpm-lock.yaml
+  s_cd86b2a2736856::t_bada0e3145e9e4 18-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2a77ff22846d00f517f5659aca8138a2c204dced",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_27f130953c77f6": 19,
+    "t_95afa1f08afef3": 19,
+    "t_ca25646c2c32ee": 19
+  }
+}
