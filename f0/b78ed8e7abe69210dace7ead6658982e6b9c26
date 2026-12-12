@@ -1,0 +1,43 @@
+package.json
+  s_cd86b2a2736856::t_07f7db4913c242 1-16
+tsconfig.base.json
+  s_cd86b2a2736856::t_07f7db4913c242 1-12
+packages/shared/tsconfig.json
+  s_cd86b2a2736856::t_87d871c0c3caac 3-5
+  s_cd86b2a2736856::t_07f7db4913c242 1-2,6-7
+apps/extension/test/cloud.test.ts
+  s_cd86b2a2736856::t_0fd4ddf0d87b5c 1-140
+packages/shared/test/document.test.ts
+  s_cd86b2a2736856::t_07f7db4913c242 1-43,45-50,52-57
+  s_cd86b2a2736856::t_87d871c0c3caac 44,51
+packages/shared/package.json
+  s_cd86b2a2736856::t_07f7db4913c242 1-10
+packages/shared/src/index.ts
+  s_cd86b2a2736856::t_ea6b6b249da5ba 1-64,75-77,81-128,130-144
+  s_cd86b2a2736856::t_b85f88517168b0 65-74,78-80,129
+apps/extension/src/cloud.ts
+  s_cd86b2a2736856::t_455dd747a481c7 1-162
+.gitignore
+  s_cd86b2a2736856::t_07f7db4913c242 3-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0b78ed8e7abe69210dace7ead6658982e6b9c26",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_40235f228a9b76": 19,
+    "t_81b5cdf0f90260": 19,
+    "t_ec078406df698d": 19
+  }
+}
