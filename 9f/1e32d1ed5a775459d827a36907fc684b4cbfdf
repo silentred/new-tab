@@ -1,0 +1,36 @@
+docs/development.md
+  s_cd86b2a2736856::t_440d3ff8681468 16,30
+  s_cd86b2a2736856::t_e2fb72d9469472 1-15,17-29,31-42
+apps/extension/test/chrome.md
+  s_cd86b2a2736856::t_2247ec06a422fb 31,37,39,42
+  s_cd86b2a2736856::t_440d3ff8681468 25-26,32-33
+  s_cd86b2a2736856::t_e2fb72d9469472 20-24,27-30,34-36,38,40-41
+docs/deployment.md
+  s_cd86b2a2736856::t_0a90691eff5e61 68-75
+  s_cd86b2a2736856::t_440d3ff8681468 59,76
+  s_cd86b2a2736856::t_e2fb72d9469472 23,57-58,60-67
+  s_cd86b2a2736856::t_93ee28d7d8e69e 77
+package.json
+  s_cd86b2a2736856::t_e2fb72d9469472 10-11
+apps/extension/test/release.mjs
+  s_cd86b2a2736856::t_98af1895c0319f 1-15
+README.md
+  s_cd86b2a2736856::t_440d3ff8681468 3,22-24
+  s_cd86b2a2736856::t_e2fb72d9469472 1-2,4-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f1e32d1ed5a775459d827a36907fc684b4cbfdf",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
