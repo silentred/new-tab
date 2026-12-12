@@ -329,9 +329,9 @@ test('cancelled PUT preserves the prior binding and cannot invalidate a supersed
 
   assert.deepEqual(await second.next(), {
     kind: 'status',
-    base: 'https://second.test',
     enabled: true,
     pending: false,
+    lastSync: saved.binding?.lastSync,
   })
   assert.equal(saved.revision, 3)
   assert.equal(saved.backup?.updatedAt, doc.updatedAt)
@@ -396,9 +396,9 @@ test('cancel during pull persistence restores the prior state before queued stat
 
   assert.deepEqual(await channel.next(), {
     kind: 'status',
-    base: 'https://old.test',
     enabled: true,
     pending: true,
+    lastSync: '2026-12-11T00:00:00.000Z',
   })
   assert.equal(candidateWrites, 1)
   assert.deepEqual(saved, prior)
@@ -469,7 +469,12 @@ test('pull commits cloud document, local backup, and new binding in one state wr
   channel.send({ kind: 'bind', direction: 'pull', session: compared.session })
   const status = await channel.next()
 
-  assert.deepEqual(status, { kind: 'status', base: 'https://new.test', enabled: true, pending: false })
+  assert.deepEqual(status, {
+    kind: 'status',
+    enabled: true,
+    pending: false,
+    lastSync: saved.binding?.lastSync,
+  })
   assert.equal(writes, 1)
   assert.deepEqual(saved.doc, remote)
   assert.deepEqual(saved.backup, local)

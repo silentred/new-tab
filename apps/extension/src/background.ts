@@ -3,8 +3,9 @@ import { compare, confirm, disconnect, type Comparison, type Direction } from '.
 import { CloudError, cloud, endpoint, type Credentials, type Remote } from './cloud.ts'
 import { edit, type Edit } from './model.ts'
 import { stateStore, type Local } from './store.ts'
+import { createSyncScheduler } from './sync.ts'
 
-type Request = { kind: 'read' } | { kind: 'edit'; action: Edit }
+type Request = { kind: 'read' | 'sync' } | { kind: 'edit'; action: Edit }
 type Response =
   | { ok: true; doc: Bookmarks; revision: number }
   | { ok: false; error: string }
@@ -12,11 +13,12 @@ type Response =
 export type SettingsRequest =
   | { kind: 'preview'; candidate: Credentials }
   | { kind: 'bind'; direction: Direction; session: string }
-  | { kind: 'cancel' | 'disconnect' | 'status' }
+  | { kind: 'cancel' | 'configuration' | 'disconnect' | 'status' }
 
 export type SettingsResponse =
   | { kind: 'compared'; view: Comparison; session: string }
-  | { kind: 'status'; base?: string; enabled: boolean; pending: boolean; issue?: string }
+  | { kind: 'configuration'; base?: string }
+  | { kind: 'status'; enabled: boolean; pending: boolean; issue?: string; lastSync?: string; live?: true }
   | { kind: 'error'; code: string }
 
 type Store = ReturnType<typeof stateStore>
@@ -25,6 +27,7 @@ export type SyncPause = () => Promise<() => void>
 
 let pauseSync: SyncPause = async () => () => {}
 let activeSettingsSession: (() => void) | undefined
+const statusSubscribers = new Set<(state: Local) => void>()
 
 export function setSyncPause(next: SyncPause): void {
   pauseSync = next
@@ -34,6 +37,16 @@ const store = stateStore({
   load: async () => (await chrome.storage.local.get('state')).state as Local | undefined,
   save: (state) => chrome.storage.local.set({ state }),
 })
+const sync = createSyncScheduler({
+  store,
+  contains: (permission) => chrome.permissions?.contains?.(permission) ?? Promise.resolve(false),
+  now: () => new Date().toISOString(),
+})
+setSyncPause(() => sync.pause())
+
+export function requestSync(): Promise<void> {
+  return sync.requestSync()
+}
 
 void chrome.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
 
@@ -51,7 +64,9 @@ function isOwnPage(sender: chrome.runtime.MessageSender): boolean {
 function request(value: unknown): Request | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const input = value as Record<string, unknown>
-  if (input.kind === 'read' && Object.keys(input).length === 1) return { kind: 'read' }
+  if ((input.kind === 'read' || input.kind === 'sync') && Object.keys(input).length === 1) {
+    return { kind: input.kind }
+  }
   if (input.kind !== 'edit' || typeof input.action !== 'object' || input.action === null) return undefined
   const action = input.action as Record<string, unknown>
   if (!['group', 'site', 'removeGroup', 'removeSite', 'moveGroup', 'moveSite'].includes(String(action.kind))) {
@@ -65,14 +80,15 @@ async function handle(message: unknown, sender: chrome.runtime.MessageSender): P
   const input = request(message)
   if (input === undefined) return { ok: false, error: '请求无效' }
   try {
-    const state = input.kind === 'read'
-      ? await store.read()
-      : await store.update((current) => ({
+    const state = input.kind === 'edit'
+      ? await store.update((current) => ({
         ...current,
         doc: edit(current.doc, input.action, new Date().toISOString()),
         revision: current.revision + 1,
         pending: current.binding !== undefined,
       }))
+      : await store.read()
+    if (input.kind === 'edit' || input.kind === 'sync') void requestSync()
     return { ok: true, doc: state.doc, revision: state.revision }
   } catch {
     return { ok: false, error: '操作失败' }
@@ -82,8 +98,10 @@ async function handle(message: unknown, sender: chrome.runtime.MessageSender): P
 function settingsRequest(value: unknown): SettingsRequest | undefined {
   if (typeof value !== 'object' || value === null) return undefined
   const input = value as Record<string, unknown>
-  if (['cancel', 'disconnect', 'status'].includes(String(input.kind))) {
-    return Object.keys(input).length === 1 ? { kind: input.kind as 'cancel' | 'disconnect' | 'status' } : undefined
+  if (['cancel', 'configuration', 'disconnect', 'status'].includes(String(input.kind))) {
+    return Object.keys(input).length === 1
+      ? { kind: input.kind as 'cancel' | 'configuration' | 'disconnect' | 'status' }
+      : undefined
   }
   if (input.kind === 'preview' && Object.keys(input).length === 2) {
     const candidate = input.candidate
@@ -103,14 +121,15 @@ function settingsRequest(value: unknown): SettingsRequest | undefined {
   return undefined
 }
 
-function publicStatus(state: Local): SettingsResponse {
+function publicStatus(state: Local, live = false): SettingsResponse {
   const status: SettingsResponse = {
     kind: 'status',
     enabled: state.binding !== undefined,
     pending: state.pending,
   }
-  if (state.binding !== undefined) status.base = state.binding.base
+  if (state.binding !== undefined) status.lastSync = state.binding.lastSync
   if (state.issue !== undefined) status.issue = state.issue
+  if (live) status.live = true
   return status
 }
 
@@ -154,6 +173,8 @@ export function serveSettingsPort(
       connected = false
     }
   }
+  const announce = (state: Local) => send(publicStatus(state, true))
+  statusSubscribers.add(announce)
   const stopPause = () => {
     const resume = release
     release = undefined
@@ -176,6 +197,14 @@ export function serveSettingsPort(
   const status = async () => {
     try {
       send(publicStatus(await dependencies.store.read()))
+    } catch (error) {
+      send({ kind: 'error', code: errorCode(error) })
+    }
+  }
+  const configuration = async () => {
+    try {
+      const state = await dependencies.store.read()
+      send({ kind: 'configuration', base: state.binding?.base })
     } catch (error) {
       send({ kind: 'error', code: errorCode(error) })
     }
@@ -299,6 +328,7 @@ export function serveSettingsPort(
     if (input.kind === 'preview') void preview(input.candidate)
     else if (input.kind === 'bind') void bind(input.direction, input.session)
     else if (input.kind === 'disconnect') void turnOff()
+    else if (input.kind === 'configuration') void configuration()
     else if (input.kind === 'cancel') {
       invalidate()
       void status()
@@ -306,6 +336,7 @@ export function serveSettingsPort(
   })
   port.onDisconnect.addListener(() => {
     connected = false
+    statusSubscribers.delete(announce)
     invalidate()
   })
 }
@@ -322,4 +353,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
 chrome.runtime.onConnect.addListener((port) => {
   if (isSettingsPort(port)) serveSettingsPort(port)
+})
+
+chrome.storage.onChanged?.addListener((changes, areaName) => {
+  if (areaName !== 'local') return
+  const state = changes.state?.newValue as Local | undefined
+  if (!state) return
+  for (const announce of statusSubscribers) announce(state)
+})
+
+chrome.permissions?.onRemoved?.addListener((permissions) => {
+  const removed = new Set(permissions.origins || [])
+  void store.update((state) => {
+    if (!state.binding) return state
+    const origin = `https://${new URL(state.binding.base).hostname}/*`
+    return removed.has(origin) ? { ...state, issue: 'auth' } : state
+  }).catch(() => undefined)
 })

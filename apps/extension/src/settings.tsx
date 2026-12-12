@@ -12,7 +12,7 @@ const ERROR_TEXT: Record<string, string> = {
   network: '无法连接服务，请检查网络和服务地址。',
   invalid: '服务返回的数据无法使用，请检查服务版本。',
   service: '服务暂时不可用，请稍后重试。',
-  stale: '数据已经变化，正在重新读取，请再次选择。',
+  stale: '数据已经变化，请重新验证后再次选择。',
 }
 
 function date(value: string): string {
@@ -24,7 +24,7 @@ function date(value: string): string {
 }
 
 function statusView(status: Status, paused: boolean): { label: string; className: string; summary: string } {
-  if (paused || status.issue) {
+  if (paused || status.issue === 'auth' || status.issue === 'invalid') {
     return { label: '已暂停', className: 'paused', summary: '同步已暂停，请重新配置连接。' }
   }
   if (!status.enabled) {
@@ -38,6 +38,7 @@ function statusView(status: Status, paused: boolean): { label: string; className
 
 function App() {
   const port = useRef<chrome.runtime.Port | null>(null)
+  const reconnect = useRef<(initialize?: boolean) => chrome.runtime.Port | null>(() => null)
   const compareDialog = useRef<HTMLDialogElement>(null)
   const confirmDialog = useRef<HTMLDialogElement>(null)
   const disconnectDialog = useRef<HTMLDialogElement>(null)
@@ -51,16 +52,37 @@ function App() {
   const [candidateActive, setCandidateActive] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const post = (message: unknown): boolean => {
+    const connection = port.current || reconnect.current(false)
+    if (!connection) {
+      actionLocked.current = false
+      setBusy(false)
+      setError(ERROR_TEXT.service)
+      return false
+    }
+    try {
+      connection.postMessage(message)
+      return true
+    } catch {
+      if (port.current === connection) port.current = null
+      actionLocked.current = false
+      setBusy(false)
+      setError(ERROR_TEXT.service)
+      return false
+    }
+  }
 
   useEffect(() => {
-    const connection = chrome.runtime.connect({ name: 'settings' })
-    port.current = connection
+    let active = true
     const receive = (message: SettingsResponse) => {
-      if (message.kind === 'status') {
+      if (message.kind === 'configuration') {
+        setBase(message.base || '')
+      } else if (message.kind === 'status') {
+        setStatus(message)
+        setError(message.issue ? ERROR_TEXT[message.issue] || ERROR_TEXT.service : '')
+        if (message.live) return
         actionLocked.current = false
         setCandidateActive(false)
-        setStatus(message)
-        if (message.base) setBase((current) => current || message.base || '')
         setToken('')
         setBusy(false)
         setView(null)
@@ -68,7 +90,6 @@ function App() {
         compareDialog.current?.close()
         confirmDialog.current?.close()
         disconnectDialog.current?.close()
-        setError(message.issue ? ERROR_TEXT[message.issue] || ERROR_TEXT.service : '')
       } else if (message.kind === 'compared') {
         actionLocked.current = false
         setCandidateActive(true)
@@ -82,20 +103,53 @@ function App() {
       } else {
         setError(ERROR_TEXT[message.code] || ERROR_TEXT.service)
         confirmDialog.current?.close()
+        compareDialog.current?.close()
         setDirection(null)
-        if (message.code !== 'stale') {
-          actionLocked.current = false
-          setCandidateActive(false)
-          setBusy(false)
-        }
+        setView(null)
+        actionLocked.current = false
+        setCandidateActive(false)
+        setBusy(false)
       }
     }
-    connection.onMessage.addListener(receive)
-    connection.postMessage({ kind: 'status' })
+    const open = (initialize = false): chrome.runtime.Port | null => {
+      if (!active) return null
+      let connection: chrome.runtime.Port
+      try {
+        connection = chrome.runtime.connect({ name: 'settings' })
+      } catch {
+        return null
+      }
+      const disconnected = () => {
+        connection.onMessage.removeListener(receive)
+        connection.onDisconnect.removeListener(disconnected)
+        if (!active || port.current !== connection) return
+        port.current = null
+        actionLocked.current = false
+        setBusy(false)
+        setError(ERROR_TEXT.service)
+      }
+      port.current = connection
+      connection.onMessage.addListener(receive)
+      connection.onDisconnect.addListener(disconnected)
+      if (initialize) {
+        try {
+          connection.postMessage({ kind: 'configuration' })
+          connection.postMessage({ kind: 'status' })
+        } catch {
+          port.current = null
+          return null
+        }
+      }
+      return connection
+    }
+    reconnect.current = open
+    open(true)
     return () => {
-      connection.onMessage.removeListener(receive)
-      connection.disconnect()
+      active = false
+      reconnect.current = () => null
+      const connection = port.current
       port.current = null
+      connection?.disconnect()
     }
   }, [])
 
@@ -126,7 +180,7 @@ function App() {
       if (!granted) throw new Error('permission')
       setBase(clean)
       setCandidateActive(true)
-      port.current?.postMessage({ kind: 'preview', candidate: { base: clean, token } })
+      post({ kind: 'preview', candidate: { base: clean, token } })
     } catch {
       actionLocked.current = false
       setBusy(false)
@@ -142,7 +196,8 @@ function App() {
     setDirection(null)
     setCandidateActive(false)
     setBusy(false)
-    port.current?.postMessage({ kind: 'cancel' })
+    post({ kind: 'cancel' })
+    post({ kind: 'configuration' })
   }
 
   const choose = (next: Direction) => {
@@ -161,7 +216,7 @@ function App() {
     if (!direction || actionLocked.current) return
     actionLocked.current = true
     setBusy(true)
-    port.current?.postMessage({ kind: 'bind', direction, session })
+    post({ kind: 'bind', direction, session })
   }
 
   const disconnect = () => {
@@ -169,7 +224,7 @@ function App() {
     actionLocked.current = true
     setBusy(true)
     disconnectDialog.current?.close()
-    port.current?.postMessage({ kind: 'disconnect' })
+    post({ kind: 'disconnect' })
   }
 
   const paused = candidateActive && status.enabled
@@ -192,6 +247,7 @@ function App() {
         <div><h2 id="sync-title">云端同步</h2><p>{currentStatus.summary}</p></div>
         <span className={`badge ${currentStatus.className}`}>{currentStatus.label}</span>
       </div>
+      {status.lastSync && <p className="field-hint">上次同步：{date(status.lastSync).replace(' 修改', '')}</p>}
 
       <form onSubmit={(event) => void verify(event)}>
         <label htmlFor="endpoint">服务地址</label>

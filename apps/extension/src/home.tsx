@@ -5,6 +5,7 @@ import { Board, SiteSortContext, useGroupDrag, useSiteDrag, useSiteZone } from '
 import { Editor, type EditorTarget } from './Editor.tsx'
 import { Icon } from './Icon.tsx'
 import type { Edit } from './model.ts'
+import { reconcileSnapshot, watchSync } from './sync.ts'
 import './home.css'
 
 type ReadResponse = { ok: true; doc: Bookmarks; revision: number } | { ok: false; error: string }
@@ -80,25 +81,40 @@ export function Home() {
 
   useEffect(() => {
     let active = true
-    const apply = (nextDoc: Bookmarks, nextRevision: number) => {
+    let readGeneration = 0
+    const requestSync = () => { void chrome.runtime.sendMessage({ kind: 'sync' }).catch(() => undefined) }
+    const stopWatching = watchSync(window, requestSync)
+    const apply = (nextDoc: Bookmarks, nextRevision: number, authoritative = false) => {
       if (!active) return
       setLoadError('')
-      setSnapshot((current) => current && nextRevision < current.revision
-        ? current
-        : { doc: nextDoc, revision: nextRevision })
+      setSnapshot((current) => reconcileSnapshot(
+        current,
+        { doc: nextDoc, revision: nextRevision },
+        authoritative,
+      ))
+    }
+    const readLatest = (authoritative: boolean, syncAfter = false) => {
+      const generation = ++readGeneration
+      void chrome.runtime.sendMessage({ kind: 'read' }).then((response: ReadResponse) => {
+        if (!active) return
+        if (generation !== readGeneration) {
+          if (syncAfter) requestSync()
+          return
+        }
+        if (response?.ok) {
+          apply(response.doc, response.revision, authoritative)
+        } else setLoadError('暂时无法读取收藏，请刷新后重试。')
+        if (syncAfter) requestSync()
+      }).catch(() => active && generation === readGeneration && setLoadError('暂时无法读取收藏，请刷新后重试。'))
     }
     const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
-      if (area !== 'local') return
-      const state = changes.state?.newValue as { doc?: Bookmarks; revision?: number } | undefined
-      if (state?.doc && typeof state.revision === 'number') apply(state.doc, state.revision)
+      if (area === 'local' && changes.state) readLatest(true)
     }
     chrome.storage.onChanged.addListener(changed)
-    void chrome.runtime.sendMessage({ kind: 'read' }).then((response: ReadResponse) => {
-      if (response?.ok) apply(response.doc, response.revision)
-      else if (active) setLoadError('暂时无法读取收藏，请刷新后重试。')
-    }).catch(() => active && setLoadError('暂时无法读取收藏，请刷新后重试。'))
+    readLatest(false, true)
     return () => {
       active = false
+      stopWatching()
       chrome.storage.onChanged.removeListener(changed)
     }
   }, [])
