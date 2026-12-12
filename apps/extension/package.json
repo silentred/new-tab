@@ -8,5 +8,8 @@
   },
   "dependencies": {
     "@newtab/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10"
   }
 }
