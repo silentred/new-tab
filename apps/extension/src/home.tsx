@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Bookmarks, Site } from '@newtab/shared'
 import { Editor, type EditorTarget } from './Editor.tsx'
+import { Icon } from './Icon.tsx'
 import type { Edit } from './model.ts'
 import './home.css'
 
@@ -11,14 +12,10 @@ type Snapshot = { doc: Bookmarks; revision: number }
 const PlusIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
 const SettingsIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 4 .6-2h3.8l.6 2 2.5 1.5 2.1-.5 1.9 3.4-1.5 1.6v4l1.5 1.6-1.9 3.4-2.1-.5-2.5 1.5-.6 2h-3.8l-.6-2L7 18.5l-2.1.5L3 15.6 4.5 14v-4L3 8.4 4.9 5l2.1.5z" /><circle cx="12" cy="12" r="3.3" /></svg>
 
-function initials(name: string): string {
-  return Array.from(name.trim()).slice(0, 2).join('')
-}
-
 function SiteTile({ site, edit }: { site: Site; edit: () => void }) {
-  return <article className="site" style={{ '--tile-color': site.icon.color } as React.CSSProperties}>
+  return <article className="site">
     <a href={site.url} title={site.name} draggable={false}>
-      <span className="site-icon" aria-hidden="true">{initials(site.name)}</span>
+      <Icon site={site} />
       <span className="site-name">{site.name}</span>
     </a>
     <button className="site-more" type="button" aria-label={`编辑网站 ${site.name}`} onClick={edit}>•••</button>

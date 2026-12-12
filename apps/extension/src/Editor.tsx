@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Bookmarks, IconSpec, Site } from '@newtab/shared'
+import { Icon } from './Icon.tsx'
+import { colorFor } from './icon-model.ts'
 import type { Edit } from './model.ts'
 
 export type EditorTarget =
@@ -27,8 +29,12 @@ function validWebUrl(value: string, httpsOnly = false): boolean {
   }
 }
 
-function siteInitials(name: string): string {
-  return Array.from(name.trim()).slice(0, 2).join('') || 'Aa'
+function automaticColor(value: string): string {
+  try {
+    return colorFor(new URL(value).hostname)
+  } catch {
+    return colorFor('')
+  }
 }
 
 export function Editor({ doc, target, save, close }: Props) {
@@ -46,7 +52,8 @@ export function Editor({ doc, target, save, close }: Props) {
   const [name, setName] = useState(editingSite?.name ?? editingGroup?.name ?? '')
   const [url, setUrl] = useState(editingSite?.url ?? '')
   const [selectedGroup, setSelectedGroup] = useState(target.kind === 'site' || target.kind === 'newSite' ? target.groupId : '')
-  const [icon, setIcon] = useState<IconSpec>(editingSite?.icon ?? { type: 'text', color: '#4169c8' })
+  const [icon, setIcon] = useState<IconSpec>(editingSite?.icon ?? { type: 'text', color: automaticColor('') })
+  const [customColor, setCustomColor] = useState(Boolean(editingSite))
   const [transfer, setTransfer] = useState(doc.groups.find((group) => group.id !== editingGroup?.id)?.id ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -144,12 +151,18 @@ export function Editor({ doc, target, save, close }: Props) {
 
   const title = isSite ? `${isNew ? '新增' : '编辑'}网站` : `${isNew ? '新增' : '编辑'}分组`
   const canDeleteGroup = target.kind === 'group' && doc.groups.length > 1
+  const previewSite: Site = {
+    id: editingSite?.id ?? 'preview',
+    name,
+    url,
+    icon,
+  }
 
   return (
     <dialog ref={dialog} className="editor" aria-labelledby="editor-title" onClose={close}>
       <form onSubmit={submit}>
         <header className="editor-head">
-          {isSite && <span className="icon-preview" style={{ '--tile-color': icon.color } as React.CSSProperties}>{siteInitials(name)}</span>}
+          {isSite && <Icon site={previewSite} className="icon-preview" />}
           <div>
             <h2 id="editor-title">{title}</h2>
             <p>{isSite ? '保存后立即出现在新标签页' : '给常用网站留一个清晰的位置'}</p>
@@ -163,7 +176,12 @@ export function Editor({ doc, target, save, close }: Props) {
 
         {isSite && <>
           <label htmlFor={urlId}>网址</label>
-          <input id={urlId} type="url" value={url} onChange={(event) => { setUrl(event.target.value); clearError('url') }} aria-invalid={!!errors.url} aria-describedby={errors.url ? `${urlId}-error` : undefined} placeholder="https://example.com" />
+          <input id={urlId} type="url" value={url} onChange={(event) => {
+            const nextUrl = event.target.value
+            setUrl(nextUrl)
+            if (!customColor) setIcon((current) => ({ ...current, color: automaticColor(nextUrl) }))
+            clearError('url')
+          }} aria-invalid={!!errors.url} aria-describedby={errors.url ? `${urlId}-error` : undefined} placeholder="https://example.com" />
           {errors.url && <p className="field-error" id={`${urlId}-error`}>{errors.url}</p>}
 
           <label htmlFor={groupId}>分组</label>
@@ -187,7 +205,7 @@ export function Editor({ doc, target, save, close }: Props) {
           <fieldset className="color-fieldset">
             <legend>背景色</legend>
             <div className="swatches">
-              {colors.map((color) => <button key={color} type="button" aria-label={`选择颜色 ${color}`} aria-pressed={icon.color === color} style={{ '--swatch': color } as React.CSSProperties} onClick={() => setIcon({ ...icon, color })} />)}
+              {colors.map((color) => <button key={color} type="button" aria-label={`选择颜色 ${color}`} aria-pressed={icon.color === color} style={{ '--swatch': color } as React.CSSProperties} onClick={() => { setCustomColor(true); setIcon({ ...icon, color }) }} />)}
             </div>
           </fieldset>
         </>}

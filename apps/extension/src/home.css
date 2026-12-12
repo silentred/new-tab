@@ -39,6 +39,8 @@ main { display: grid; width: min(950px, 90vw); margin: clamp(54px, 12vh, 154px) 
 .site:hover, .site:focus-within { background: #ebeff3; }
 .site a { display: flex; min-width: 0; align-items: center; flex-direction: column; gap: 11px; color: inherit; text-decoration: none; }
 .site-icon, .icon-preview { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 17px; background: var(--tile-color); color: white; font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
+.site-icon { overflow: hidden; }
+.site-icon img { width: 100%; height: 100%; object-fit: cover; }
 .site-name { display: block; width: 100%; overflow: hidden; font-size: 13px; font-weight: 500; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .site-more { position: absolute; top: -3px; right: 3px; padding: 5px 6px; border-radius: 8px; background: #fff; color: #737e8b; box-shadow: 0 2px 6px #15213a12; opacity: 0; font-size: 10px; letter-spacing: 1px; }
 .site:hover .site-more, .site:focus-within .site-more, .site-more:focus { opacity: 1; }
