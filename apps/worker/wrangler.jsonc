@@ -1,0 +1,11 @@
+{
+  "name": "newtab",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "r2_buckets": [
+    {
+      "binding": "BOOKMARKS",
+      "bucket_name": "newtab-bookmarks"
+    }
+  ]
+}
