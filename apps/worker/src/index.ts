@@ -35,8 +35,9 @@ const worker = {
     if (!authorized(request, env.ACCESS_TOKEN)) {
       return Response.json({ error: 'Unauthorized' }, { status: 401, headers: nocache })
     }
-    const mode = url.searchParams.get('mode')
-    if (url.searchParams.has('mode') && (request.method !== 'PUT' || mode !== 'initialize')) {
+    const modes = url.searchParams.getAll('mode')
+    const mode = modes.length === 1 ? modes[0] : null
+    if (modes.length > 0 && (request.method !== 'PUT' || mode !== 'initialize')) {
       return Response.json({ error: 'Invalid mode' }, { status: 400, headers: nocache })
     }
 

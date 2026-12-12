@@ -93,6 +93,9 @@ test('isolated R2 lifecycle', async (t) => {
   assert.equal((await put('{}')).status, 400)
   assert.equal((await put('a'.repeat(2097153))).status, 413)
   assert.equal((await put(encode(doc), {}, '?mode=replace')).status, 400)
+  assert.equal((await put(encode(doc), {
+    'If-None-Match': '*',
+  }, '?mode=initialize&mode=replace')).status, 400)
   const init = '?mode=initialize'
   assert.equal((await put(encode(doc), {}, init)).status, 400)
   assert.equal((await put(encode(doc), {

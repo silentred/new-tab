@@ -49,3 +49,27 @@ test('已有对象先备份旧内容再以原始 ETag 条件覆盖', async () =>
     { key: KEY, value: body, options: { onlyIf: { etagMatches: 'v1' } } },
   ])
 })
+
+test('备份成功后主对象条件写入失败返回 412', async () => {
+  const old = encode(initial('2026-12-11T00:00:00.000Z'))
+  const body = encode(initial('2026-12-12T00:00:00.000Z'))
+  const writes: string[] = []
+  const bucket = {
+    get: async () => ({
+      httpEtag: '"v1"',
+      etag: 'v1',
+      text: async () => old,
+    }),
+    put: async (key: string) => {
+      writes.push(key)
+      return key === BACKUP ? { httpEtag: '"backup"' } : null
+    },
+  } as unknown as R2Bucket
+
+  const response = await initialize(bucket, body, new Headers({ 'If-Match': '"v1"' }))
+
+  assert.equal(response.status, 412)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+  assert.equal(response.body, null)
+  assert.deepEqual(writes, [BACKUP, KEY])
+})
