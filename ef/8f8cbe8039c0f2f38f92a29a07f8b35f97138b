@@ -1,0 +1,31 @@
+.superpowers/sdd/2026-12-12-newtab-03-sync/task-2-report.md
+  s_cd86b2a2736856::t_8041b9a2908242 35-47
+  s_cd86b2a2736856::t_d4d07f4647bd6d 34
+  s_cd86b2a2736856::t_f36077eb7cc4f5 49
+  s_cd86b2a2736856::t_a347f999e8a76f 48
+apps/extension/test/binding.test.ts
+  s_cd86b2a2736856::t_ac0a5f7f541940 271-436
+apps/extension/src/store.ts
+  s_cd86b2a2736856::t_20579d7f06a7bb 81-98
+apps/extension/src/background.ts
+  s_cd86b2a2736856::t_20579d7f06a7bb 176-182,240-263,267,269,309
+  s_cd86b2a2736856::t_1461a00082e8b8 203
+apps/extension/test/store.test.ts
+  s_cd86b2a2736856::t_1461a00082e8b8 53-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ef8f8cbe8039c0f2f38f92a29a07f8b35f97138b",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": null
+    }
+  }
+}
