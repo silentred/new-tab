@@ -1,0 +1,28 @@
+apps/extension/test/binding.test.ts
+  s_cd86b2a2736856::t_c98dc35f452f09 405-406
+apps/extension/src/background.ts
+  s_cd86b2a2736856::t_56754728b5d323 6,366
+apps/extension/test/sync.test.ts
+  s_cd86b2a2736856::t_c98dc35f452f09 151-158
+  s_cd86b2a2736856::t_a3ff9252a4c386 4-11,127-150,159-216
+  s_cd86b2a2736856::t_c0bb817bbbb4df 217
+apps/extension/src/sync.ts
+  s_cd86b2a2736856::t_077010195b2101 58-61,63,65-67,70,74
+  s_cd86b2a2736856::t_56754728b5d323 26-33,55,57,69,72-73,75-80,89-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2d5d3901d523f12b9ec3bd1207afbb556721dc37",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
