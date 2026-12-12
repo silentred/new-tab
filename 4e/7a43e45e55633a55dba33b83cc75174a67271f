@@ -1,0 +1,33 @@
+apps/worker/src/index.ts
+  s_cd86b2a2736856::t_30109d650a091d 2,38-39,61-63
+docs/deployment.md
+  s_cd86b2a2736856::t_846b358cad558e 1-67
+apps/worker/src/objects.ts
+  s_cd86b2a2736856::t_30109d650a091d 1,26-57
+  s_cd86b2a2736856::t_3b8bb1c47ef818 58
+apps/worker/test/backup.test.ts
+  s_cd86b2a2736856::t_7e506397da3257 1-51
+apps/worker/test/http.test.ts
+  s_cd86b2a2736856::t_7e506397da3257 14,96-103,113-121,268-309
+  s_cd86b2a2736856::t_524ed088006ec7 310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4e7a43e45e55633a55dba33b83cc75174a67271f",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_085dfa953d04fb": 19,
+    "t_740473f90f9d8c": 19
+  }
+}
