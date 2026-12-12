@@ -1,0 +1,22 @@
+apps/extension/src/cloud.ts
+  s_cd86b2a2736856::t_ce0693fba8a02e 56-70,93-146,148,160-161,178-184,195-205,207,210-212,216
+apps/extension/test/cloud.test.ts
+  s_cd86b2a2736856::t_a30bc8a51cbb1e 121-176,188,191-211
+  s_cd86b2a2736856::t_53cd981d6f5fe2 177-187,189-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ec4b7c287e44adda41ee34f615e1ce3c26e66650",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
