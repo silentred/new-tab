@@ -1,0 +1,41 @@
+apps/worker/.gitignore
+  s_cd86b2a2736856::t_de5b9f3fdc20c6 1-3
+apps/worker/test/http.test.ts
+  s_cd86b2a2736856::t_5a42ed6a98c5e9 11,13,63-69,74-121
+  s_cd86b2a2736856::t_8533c3cd9c92a3 12,122-129
+  s_cd86b2a2736856::t_de5b9f3fdc20c6 1-10,14-62,70-73,130
+pnpm-workspace.yaml
+  s_cd86b2a2736856::t_07f7db4913c242 1-3
+  s_cd86b2a2736856::t_a53aa894db678e 4
+  s_cd86b2a2736856::t_14b5bde1c0eb82 5-6
+apps/worker/src/index.ts
+  s_cd86b2a2736856::t_c864a9b894ba3e 12-15
+  s_cd86b2a2736856::t_56ec1d25ec41fe 1-11,16-36
+apps/worker/tsconfig.json
+  s_cd86b2a2736856::t_f00bf22ac837e3 3-5
+  s_cd86b2a2736856::t_de5b9f3fdc20c6 1-2,6-7
+apps/worker/package.json
+  s_cd86b2a2736856::t_de5b9f3fdc20c6 1-18
+apps/worker/src/objects.ts
+  s_cd86b2a2736856::t_56ec1d25ec41fe 1-21
+apps/worker/wrangler.jsonc
+  s_cd86b2a2736856::t_de5b9f3fdc20c6 1-11
+pnpm-lock.yaml
+  s_cd86b2a2736856::t_68cce202930eac 1-1483
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c22dea2d107c4da99ef60f0fb472b4a3d762755",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
