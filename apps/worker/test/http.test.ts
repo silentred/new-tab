@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { EMPTY_CODE, encode, initial, MAX_BYTES } from '@newtab/shared'
 import worker, { type WorkerEnv } from '../src/index.ts'
-import { bodyOf } from '../src/body.ts'
+import { bodyOf, BodyError } from '../src/body.ts'
 import { read } from '../src/objects.ts'
 
 async function unusedPort() {
@@ -69,6 +69,7 @@ test('isolated R2 lifecycle', async (t) => {
   const auth = { Authorization: `Bearer ${token}` }
   const wrongMethod = await fetch(url, { method: 'POST', headers: auth })
   assert.equal(wrongMethod.status, 405)
+  assert.equal(wrongMethod.headers.get('Allow'), 'GET, PUT')
 
   const wrongPath = await fetch(`http://127.0.0.1:${port}/not-bookmarks`, {
     headers: auth,
@@ -154,7 +155,8 @@ test('read identifies an empty private bucket', async () => {
 test('body decoding rejects a missing request body', async () => {
   const request = new Request('https://worker.test/v1/bookmarks', { method: 'PUT' })
 
-  await assert.rejects(bodyOf(request), SyntaxError)
+  await assert.rejects(bodyOf(request), (error) =>
+    error instanceof BodyError && error.status === 400)
 })
 
 test('body decoding rejects an oversized stream without a content length', async () => {
@@ -174,8 +176,36 @@ test('body decoding rejects an oversized stream without a content length', async
     duplex: 'half',
   } as RequestInit & { duplex: 'half' })
 
-  await assert.rejects(bodyOf(request), RangeError)
+  await assert.rejects(bodyOf(request), (error) =>
+    error instanceof BodyError && error.status === 413)
   assert.equal(cancelled, true)
+})
+
+test('unexpected request body stream failures return a private service-unavailable response', async (t) => {
+  const stream = new ReadableStream<Uint8Array>({
+    pull() {
+      throw new Error('stream failed')
+    },
+  })
+  const request = new Request('https://worker.test/v1/bookmarks', {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer secret' },
+    body: stream,
+    duplex: 'half',
+  } as RequestInit & { duplex: 'half' })
+  const env = { ACCESS_TOKEN: 'secret', BOOKMARKS: bucketWith(null) } as WorkerEnv
+  const subtle = crypto.subtle as SubtleCrypto & {
+    timingSafeEqual?: (a: ArrayBufferView, b: ArrayBufferView) => boolean
+  }
+  const original = subtle.timingSafeEqual
+  subtle.timingSafeEqual = (a, b) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
+    .equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength))
+  t.after(() => { subtle.timingSafeEqual = original })
+
+  const response = await worker.fetch(request, env)
+
+  assert.equal(response.status, 503)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
 })
 
 test('missing access token configuration denies access', async () => {
