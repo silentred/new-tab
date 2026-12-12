@@ -1,0 +1,34 @@
+apps/extension/test/binding.test.ts
+  s_cd86b2a2736856::t_898bc196b77e86 159,184-185,187,192-197
+apps/extension/test/drop.test.ts
+  s_cd86b2a2736856::t_756d934f0e9ae9 41,54-55
+  s_cd86b2a2736856::t_898bc196b77e86 4,40,42-53,56-87
+apps/extension/src/drop.ts
+  s_cd86b2a2736856::t_e605bf8483d066 7,47,53-57,59-60,79-80,82-89
+  s_cd86b2a2736856::t_756d934f0e9ae9 70-71,74-78,81
+apps/extension/src/Board.tsx
+  s_cd86b2a2736856::t_e605bf8483d066 9,21,40,67,70-71,104
+apps/extension/src/background.ts
+  s_cd86b2a2736856::t_b2b7232e27bb75 213-223,237,250
+  s_cd86b2a2736856::t_7d9368d199c305 247,249,251-256,311-315
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90403f24912d6f7c7aac4a60c4ef9554445d57ee",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_c2710e8c5cbbf8": 19,
+    "t_f56e0f3ceb470a": 19
+  }
+}
