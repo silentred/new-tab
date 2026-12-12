@@ -1,0 +1,23 @@
+apps/worker/test/backup.test.ts
+  s_cd86b2a2736856::t_d9a0ed2dc3999d 52-75
+apps/worker/src/index.ts
+  s_cd86b2a2736856::t_df9b6bfe98c8b5 38-40
+apps/worker/test/http.test.ts
+  s_cd86b2a2736856::t_d9a0ed2dc3999d 96-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5a7bda641132fffefa54b2f591ac6b56029bbf51",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
