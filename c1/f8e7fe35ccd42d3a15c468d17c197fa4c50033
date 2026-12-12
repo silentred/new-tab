@@ -1,0 +1,28 @@
+apps/extension/src/home.tsx
+  s_cd86b2a2736856::t_f375598e198b40 9,29,32,34,40-43,74-76,79-89,100-101
+apps/extension/src/home.css
+  s_cd86b2a2736856::t_f375598e198b40 19
+.superpowers/sdd/2026-12-12-newtab-01-local/task-4-report.md
+  s_cd86b2a2736856::t_f375598e198b40 28-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c1f8e7fe35ccd42d3a15c468d17c197fa4c50033",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_7a86cc30012818": 19,
+    "t_c5d1cbab6caadc": 19,
+    "t_d22910b2fd255e": 19
+  }
+}
