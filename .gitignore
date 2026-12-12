@@ -1,2 +1,10 @@
 /.omx/
 /.superpowers/
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+release/
+coverage/
+.test-data/
