@@ -16,6 +16,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.65; }
 
 .tools { display: flex; justify-content: flex-end; gap: 20px; padding: 26px 3.4vw 0; color: #646e79; }
+.settings-error { align-self: center; margin: 0; color: #b5464e; font-size: 12px; }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; min-height: 34px; padding: 6px; border-radius: 9px; background: transparent; color: #737e8b; transition: .18s ease; }
 .icon-button:hover { background: #e5e9ef; color: #242b33; }
 .add-menu { position: relative; }

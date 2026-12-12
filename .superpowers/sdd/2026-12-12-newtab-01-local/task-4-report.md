@@ -25,3 +25,9 @@
 ## Remaining manual check
 
 - Chrome profile interaction testing is intentionally left to the parent as requested. The generated `apps/extension/dist/` is ready for unpacked loading.
+
+## Review follow-up
+
+- The settings control is now rendered only when `chrome.runtime.getManifest().options_page` is registered, so the Task 4 intermediate manifest no longer exposes a dead control. Rejected `openOptionsPage()` calls show an inline, user-visible retry message.
+- The bookmark document and revision now live in one snapshot state. Monotonic updates replace that snapshot atomically without calling another setter from inside a state updater.
+- Follow-up verification: `pnpm --filter @newtab/extension typecheck`, build, and smoke all passed.

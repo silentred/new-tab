@@ -6,6 +6,7 @@ import type { Edit } from './model.ts'
 import './home.css'
 
 type ReadResponse = { ok: true; doc: Bookmarks; revision: number } | { ok: false; error: string }
+type Snapshot = { doc: Bookmarks; revision: number }
 
 const PlusIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
 const SettingsIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 4 .6-2h3.8l.6 2 2.5 1.5 2.1-.5 1.9 3.4-1.5 1.6v4l1.5 1.6-1.9 3.4-2.1-.5-2.5 1.5-.6 2h-3.8l-.6-2L7 18.5l-2.1.5L3 15.6 4.5 14v-4L3 8.4 4.9 5l2.1.5z" /><circle cx="12" cy="12" r="3.3" /></svg>
@@ -25,22 +26,21 @@ function SiteTile({ site, edit }: { site: Site; edit: () => void }) {
 }
 
 export function Home() {
-  const [doc, setDoc] = useState<Bookmarks>()
-  const [revision, setRevision] = useState(-1)
+  const [snapshot, setSnapshot] = useState<Snapshot>()
   const [editor, setEditor] = useState<EditorTarget>()
   const [loadError, setLoadError] = useState('')
+  const [settingsError, setSettingsError] = useState('')
   const trigger = useRef<HTMLElement | null>(null)
+  const hasOptionsPage = typeof chrome.runtime.getManifest().options_page === 'string'
 
   useEffect(() => {
     let active = true
     const apply = (nextDoc: Bookmarks, nextRevision: number) => {
       if (!active) return
-      setRevision((current) => {
-        if (nextRevision < current) return current
-        setDoc(nextDoc)
-        setLoadError('')
-        return nextRevision
-      })
+      setLoadError('')
+      setSnapshot((current) => current && nextRevision < current.revision
+        ? current
+        : { doc: nextDoc, revision: nextRevision })
     }
     const changed = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area !== 'local') return
@@ -71,14 +71,22 @@ export function Home() {
   async function save(action: Edit) {
     const result: ReadResponse = await chrome.runtime.sendMessage({ kind: 'edit', action })
     if (!result?.ok) throw new Error('保存失败，请重试')
-    setRevision((current) => {
-      if (result.revision < current) return current
-      setDoc(result.doc)
-      return result.revision
-    })
+    setSnapshot((current) => current && result.revision < current.revision
+      ? current
+      : { doc: result.doc, revision: result.revision })
   }
 
-  if (!doc) return <div className="loading" role="status">{loadError || '正在准备你的新标签页…'}</div>
+  async function openOptions() {
+    setSettingsError('')
+    try {
+      await chrome.runtime.openOptionsPage()
+    } catch {
+      setSettingsError('无法打开设置，请重新加载扩展后重试。')
+    }
+  }
+
+  if (!snapshot) return <div className="loading" role="status">{loadError || '正在准备你的新标签页…'}</div>
+  const { doc } = snapshot
 
   return <>
     <nav className="tools" aria-label="新标签页操作">
@@ -89,7 +97,8 @@ export function Home() {
           <button type="button" role="menuitem" onClick={(event) => openEditor({ kind: 'newGroup' }, event.currentTarget)}>新增分组<span>整理不同场景的网站</span></button>
         </div>
       </div>
-      <button className="icon-button" type="button" aria-label="设置" onClick={() => void chrome.runtime.openOptionsPage()}><SettingsIcon /></button>
+      {settingsError && <p className="settings-error" role="alert">{settingsError}</p>}
+      {hasOptionsPage && <button className="icon-button" type="button" aria-label="设置" onClick={() => void openOptions()}><SettingsIcon /></button>}
     </nav>
 
     <main>
