@@ -1,6 +1,15 @@
 import { encode, initial, parseDoc, type Bookmarks } from '@newtab/shared'
+import type { Credentials } from './cloud.ts'
 
-export type Local = { doc: Bookmarks; revision: number; pending: boolean }
+export type Binding = Credentials & { id: string; etag: string; lastSync: string }
+export type Local = {
+  doc: Bookmarks
+  revision: number
+  pending: boolean
+  binding?: Binding
+  backup?: Bookmarks
+  issue?: 'auth' | 'network' | 'invalid' | 'service'
+}
 export type IO = {
   load: () => Promise<Local | undefined>
   save: (state: Local) => Promise<void>
@@ -22,7 +31,31 @@ function validate(state: Local): Local {
     throw new TypeError('本地修订号无效')
   }
   if (typeof state.pending !== 'boolean') throw new TypeError('本地同步状态无效')
-  return { doc, revision: state.revision, pending: state.pending }
+  const result: Local = { doc, revision: state.revision, pending: state.pending }
+  if (state.backup !== undefined) {
+    result.backup = parseDoc(state.backup)
+    encode(result.backup)
+  }
+  if (state.issue !== undefined) {
+    if (!['auth', 'network', 'invalid', 'service'].includes(state.issue)) {
+      throw new TypeError('本地同步问题无效')
+    }
+    result.issue = state.issue
+  }
+  if (state.binding !== undefined) {
+    const binding = state.binding
+    if (
+      typeof binding.id !== 'string' || binding.id.length === 0 ||
+      typeof binding.base !== 'string' || binding.base.length === 0 ||
+      typeof binding.token !== 'string' || binding.token.length === 0 ||
+      typeof binding.etag !== 'string' || binding.etag.length === 0 ||
+      typeof binding.lastSync !== 'string' || binding.lastSync.length === 0
+    ) {
+      throw new TypeError('本地绑定状态无效')
+    }
+    result.binding = { ...binding }
+  }
+  return result
 }
 
 export function stateStore(io: IO) {

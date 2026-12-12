@@ -2,6 +2,33 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stateStore, type Local } from '../src/store.ts'
 
+test('round-trips optional sync metadata without exposing it to document parsing', async () => {
+  const doc = (await stateStore({
+    load: async () => undefined,
+    save: async () => {},
+  }).read()).doc
+  const saved: Local = {
+    doc,
+    revision: 3,
+    pending: true,
+    issue: 'network',
+    backup: structuredClone(doc),
+    binding: {
+      id: 'binding-id',
+      base: 'https://a.test',
+      token: 'fake',
+      etag: '"v1"',
+      lastSync: '2026-12-12T00:00:00.000Z',
+    },
+  }
+  const store = stateStore({
+    load: async () => structuredClone(saved),
+    save: async (state) => { Object.assign(saved, structuredClone(state)) },
+  })
+
+  assert.deepEqual(await store.read(), saved)
+})
+
 test('写入失败不污染缓存，也不阻断下一次编辑', async () => {
   let saved: Local | undefined
   let fail = false
@@ -35,6 +62,7 @@ test('只接受扩展内部的新标签页消息', async () => {
           listener = value
         },
       },
+      onConnect: { addListener: () => {} },
     },
     storage: {
       local: {
