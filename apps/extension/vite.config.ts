@@ -10,6 +10,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         newtab: resolve('newtab.html'),
+        settings: resolve('settings.html'),
         background: resolve('src/background.ts'),
       },
       output: {

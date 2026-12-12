@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "manifest_version": 3,
   "permissions": ["storage", "favicon"],
+  "optional_host_permissions": ["https://*/*"],
+  "options_page": "settings.html",
   "background": {
     "service_worker": "background.js",
     "type": "module"
