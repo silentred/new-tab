@@ -1,0 +1,45 @@
+apps/extension/src/home.css
+  s_cd86b2a2736856::t_44420191945151 1-51,53-64,67-94
+  s_cd86b2a2736856::t_4c29b42b541058 52,65-66
+apps/extension/vite.config.ts
+  s_cd86b2a2736856::t_44420191945151 1-20
+apps/extension/test/build.mjs
+  s_cd86b2a2736856::t_95ce9993ee8da3 1-12
+apps/extension/tsconfig.json
+  s_cd86b2a2736856::t_aaaae201b95753 6
+.superpowers/sdd/2026-12-12-newtab-01-local/task-4-report.md
+  s_cd86b2a2736856::t_4c29b42b541058 7,23
+  s_cd86b2a2736856::t_f68df6a58342f3 1-6,8-22,24-27
+apps/extension/newtab.html
+  s_cd86b2a2736856::t_44420191945151 1-13
+apps/extension/public/manifest.json
+  s_cd86b2a2736856::t_44420191945151 1-13
+apps/extension/src/Editor.tsx
+  s_cd86b2a2736856::t_4c29b42b541058 54-62,161,166,183
+  s_cd86b2a2736856::t_798bfe1b71cb98 112-120,195
+  s_cd86b2a2736856::t_44420191945151 1-53,63-111,121-160,162-165,167-182,184-194,196-211
+apps/extension/src/home.tsx
+  s_cd86b2a2736856::t_44420191945151 1-73,76,79-121
+  s_cd86b2a2736856::t_9fcb41f10adaee 74-75,77-78
+apps/extension/package.json
+  s_cd86b2a2736856::t_44420191945151 7-9
+  s_cd86b2a2736856::t_e036c11ba7ea2c 17-23
+pnpm-lock.yaml
+  s_cd86b2a2736856::t_45adb260f8215e 23-28,30-32,36-50,449-455,460-463,467-469,473-475,485-588,596-688,704-711,841-856,887-889,909-912,941-949,981-983,999-1002,1007-1083,1108-1118,1139-1166,1181-1184,1189-1199,1221-1263,1532-1542,1545-1546,1549-1553,1559-1560,1573-1624,1629-1696,1714-1721,1792-1796,1832-1833,1848-1852,1901-1904,1945-1946,1961-1962,1965-2017,2044-2048,2059-2099,2135-2136,2139-2147,2184-2197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "12bbf06d81599995b05c0a1d014f6ada3decfcc6",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
