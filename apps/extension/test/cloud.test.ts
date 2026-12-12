@@ -118,6 +118,97 @@ test('classifies response and transport failures without exposing response bodie
   )
 })
 
+test('classifies response body transport failures as network errors', async () => {
+  function broken(status: number) {
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(new DOMException('aborted', 'AbortError'))
+        },
+      }),
+      { status, headers: status === 200 ? { ETag: '"v1"' } : undefined },
+    )
+  }
+
+  await assert.rejects(cloud(credentials, async () => broken(404)).read(), assertCode('network'))
+  await assert.rejects(cloud(credentials, async () => broken(200)).read(), assertCode('network'))
+})
+
+test('times out and cancels a stalled response body', async (t) => {
+  const timeout = AbortSignal.timeout
+  AbortSignal.timeout = () => timeout(1)
+  t.after(() => {
+    AbortSignal.timeout = timeout
+  })
+
+  let controller: ReadableStreamDefaultController<Uint8Array> | undefined
+  let cancelled = false
+  const stalled = new ReadableStream<Uint8Array>({
+    start(value) {
+      controller = value
+    },
+    cancel() {
+      cancelled = true
+    },
+  })
+  const reading = cloud(credentials, async () =>
+    new Response(stalled, { headers: { ETag: '"v1"' } }),
+  ).read()
+
+  try {
+    await assert.rejects(
+      Promise.race([
+        reading,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('body read ignored request timeout')), 100),
+        ),
+      ]),
+      assertCode('network'),
+    )
+    assert.equal(cancelled, true)
+  } finally {
+    if (!cancelled) controller?.error(new Error('test cleanup'))
+  }
+})
+
+test('cancels an oversized response before pulling more body data', async () => {
+  let pulls = 0
+  let cancelled = false
+  const oversized = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        pulls += 1
+        if (pulls === 1) controller.enqueue(new Uint8Array(MAX_BYTES))
+        else if (pulls === 2) controller.enqueue(new Uint8Array(1))
+        else controller.close()
+      },
+      cancel() {
+        cancelled = true
+      },
+    },
+    { highWaterMark: 0 },
+  )
+
+  await assert.rejects(
+    cloud(credentials, async () =>
+      new Response(oversized, { headers: { ETag: '"v1"' } }),
+    ).read(),
+    assertCode('invalid'),
+  )
+  assert.equal(cancelled, true)
+  assert.equal(pulls, 2)
+})
+
+test('classifies invalid conditional header values as invalid', async () => {
+  const doc = initial('2026-12-12T00:00:00.000Z')
+  const api = cloud(credentials, async () => {
+    throw new Error('must not send invalid headers')
+  })
+
+  await assert.rejects(api.read('"bad\r\ntag"'), assertCode('invalid'))
+  await assert.rejects(api.write(doc, '"bad\r\ntag"'), assertCode('invalid'))
+})
+
 test('writes encoded documents and requires an etag on a 204 response', async () => {
   const doc = initial('2026-12-12T00:00:00.000Z')
   let request: Request | undefined
