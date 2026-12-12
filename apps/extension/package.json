@@ -1,0 +1,12 @@
+{
+  "name": "@newtab/extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@newtab/shared": "workspace:*"
+  }
+}
