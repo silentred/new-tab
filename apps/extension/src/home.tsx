@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Bookmarks, Site } from '@newtab/shared'
+import type { Bookmarks, Group, Site } from '@newtab/shared'
+import { Board, SiteSortContext, useGroupDrag, useSiteDrag, useSiteZone } from './Board.tsx'
 import { Editor, type EditorTarget } from './Editor.tsx'
 import { Icon } from './Icon.tsx'
 import type { Edit } from './model.ts'
@@ -12,14 +13,61 @@ type Snapshot = { doc: Bookmarks; revision: number }
 const PlusIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
 const SettingsIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 4 .6-2h3.8l.6 2 2.5 1.5 2.1-.5 1.9 3.4-1.5 1.6v4l1.5 1.6-1.9 3.4-2.1-.5-2.5 1.5-.6 2h-3.8l-.6-2L7 18.5l-2.1.5L3 15.6 4.5 14v-4L3 8.4 4.9 5l2.1.5z" /><circle cx="12" cy="12" r="3.3" /></svg>
 
-function SiteTile({ site, edit }: { site: Site; edit: () => void }) {
-  return <article className="site">
-    <a href={site.url} title={site.name} draggable={false}>
-      <Icon site={site} />
+function SiteTile({ group, site, edit }: { group: string; site: Site; edit: () => void }) {
+  const drag = useSiteDrag(group, site.id)
+  const dropClass = drag.dropEdge ? ` drop-${drag.dropEdge}` : ''
+  return <article ref={drag.setNodeRef} className={`site${dropClass}${drag.isDragging ? ' is-dragging' : ''}`}>
+    <a href={site.url} title={site.name} draggable={false} onClick={drag.suppressClick}>
+      <span ref={drag.setActivatorNodeRef} className="site-drag-handle" {...drag.attributes} {...drag.listeners}>
+        <Icon site={site} />
+      </span>
       <span className="site-name">{site.name}</span>
     </a>
     <button className="site-more" type="button" aria-label={`编辑网站 ${site.name}`} onClick={edit}>•••</button>
   </article>
+}
+
+function GroupSection({
+  group,
+  editGroup,
+  newSite,
+  editSite,
+}: {
+  group: Group
+  editGroup: (element: HTMLElement) => void
+  newSite: (element: HTMLElement) => void
+  editSite: (site: Site, element: HTMLElement) => void
+}) {
+  const drag = useGroupDrag(group.id)
+  const zone = useSiteZone(group.id)
+  const dropClass = drag.dropEdge ? ` drop-${drag.dropEdge}` : ''
+  const zoneClass = zone.isDropTarget ? ' is-drop-target' : ''
+
+  return <section ref={drag.setNodeRef} className={`group${dropClass}${drag.isDragging ? ' is-dragging' : ''}`}>
+    <header className="group-head">
+      <h2><span ref={drag.setActivatorNodeRef} className="group-drag-handle" {...drag.attributes} {...drag.listeners}>{group.name}</span></h2>
+      <span>{group.sites.length}</span>
+      <div className="rule" />
+      <button className="group-more icon-button" type="button" aria-label={`管理分组 ${group.name}`} onClick={(event) => editGroup(event.currentTarget)}>•••</button>
+      <button className="icon-button" type="button" aria-label={`在 ${group.name} 中新增网站`} onClick={(event) => newSite(event.currentTarget)}><PlusIcon /></button>
+    </header>
+    <SiteSortContext ids={group.sites.map((site) => site.id)}>
+      {group.sites.length > 0
+        ? <div ref={zone.setNodeRef} className={`sites${zoneClass}`}>{group.sites.map((site) => <SiteTile
+            key={site.id}
+            group={group.id}
+            site={site}
+            edit={() => {
+              const focused = document.activeElement
+              if (focused instanceof HTMLElement) editSite(site, focused)
+            }}
+          />)}</div>
+        : <button ref={zone.setNodeRef} className={`empty-state${zoneClass}`} type="button" onClick={(event) => newSite(event.currentTarget)}>
+            <span className="empty-plus"><PlusIcon /></span>
+            <span><strong>添加第一个网站</strong><small>把经常访问的地方放在这里</small></span>
+          </button>}
+    </SiteSortContext>
+  </section>
 }
 
 export function Home() {
@@ -99,24 +147,15 @@ export function Home() {
     </nav>
 
     <main>
-      {doc.groups.map((group) => <section className="group" key={group.id}>
-        <header className="group-head">
-          <h2>{group.name}</h2>
-          <span>{group.sites.length}</span>
-          <div className="rule" />
-          <button className="group-more icon-button" type="button" aria-label={`管理分组 ${group.name}`} onClick={(event) => openEditor({ kind: 'group', groupId: group.id }, event.currentTarget)}>•••</button>
-          <button className="icon-button" type="button" aria-label={`在 ${group.name} 中新增网站`} onClick={(event) => openEditor({ kind: 'newSite', groupId: group.id }, event.currentTarget)}><PlusIcon /></button>
-        </header>
-        {group.sites.length > 0
-          ? <div className="sites">{group.sites.map((site) => <SiteTile key={site.id} site={site} edit={() => {
-              const focused = document.activeElement
-              if (focused instanceof HTMLElement) openEditor({ kind: 'site', groupId: group.id, site }, focused)
-            }} />)}</div>
-          : <button className="empty-state" type="button" onClick={(event) => openEditor({ kind: 'newSite', groupId: group.id }, event.currentTarget)}>
-              <span className="empty-plus"><PlusIcon /></span>
-              <span><strong>添加第一个网站</strong><small>把经常访问的地方放在这里</small></span>
-            </button>}
-      </section>)}
+      <Board doc={doc} save={save}>
+        {doc.groups.map((group) => <GroupSection
+          key={group.id}
+          group={group}
+          editGroup={(element) => openEditor({ kind: 'group', groupId: group.id }, element)}
+          newSite={(element) => openEditor({ kind: 'newSite', groupId: group.id }, element)}
+          editSite={(site, element) => openEditor({ kind: 'site', groupId: group.id, site }, element)}
+        />)}
+      </Board>
     </main>
     {editor && <Editor doc={doc} target={editor} save={save} close={closeEditor} />}
   </>
