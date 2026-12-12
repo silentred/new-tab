@@ -1,0 +1,38 @@
+apps/extension/src/settings.tsx
+  s_cd86b2a2736856::t_edc0badad0287b 51,61,74,88,128,143,175
+  s_cd86b2a2736856::t_dd3e43d9c494aa 1-43,45-50,52-59,62-63,65-70,72,75-83,91-109,111-120,122-127,129-130,132-137,139-142,144-160,163-167,170-174,176-272
+  s_cd86b2a2736856::t_738fe9348970c3 71
+  s_cd86b2a2736856::t_4888c7a1cca02d 44,60,64,73,84-87,89-90,110,121,131,138,161-162,168-169
+apps/extension/vite.config.ts
+  s_cd86b2a2736856::t_dd3e43d9c494aa 13
+apps/extension/src/settings.css
+  s_cd86b2a2736856::t_dd3e43d9c494aa 1-82
+apps/extension/test/build.mjs
+  s_cd86b2a2736856::t_408b9b30a2afe4 8-10,14,17
+apps/extension/public/manifest.json
+  s_cd86b2a2736856::t_dd3e43d9c494aa 6-7
+apps/extension/settings.html
+  s_cd86b2a2736856::t_dd3e43d9c494aa 1-13
+.superpowers/sdd/2026-12-12-newtab-03-sync/task-3-report.md
+  s_cd86b2a2736856::t_3d652601569e55 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f0e62b970a8ac3dfd1b67b55675780f3a2c30a00",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2772f71dbdb136": 19,
+    "t_4e3592a17af6f4": 19
+  }
+}
