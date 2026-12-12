@@ -1,0 +1,23 @@
+apps/extension/test/chrome.md
+  s_cd86b2a2736856::t_e2e733c221d0fb 33,38,41-45,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "26eeb056a56ac17c546b2090ab4b698e5e8b29a7",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a4d7ac41eea105": 19,
+    "t_ac0b132a54a78a": 19
+  }
+}
