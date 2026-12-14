@@ -1,3 +1,5 @@
+[![Build and Release](https://github.com/silentred/new-tab/actions/workflows/build-and-release.yml/badge.svg)](https://github.com/silentred/new-tab/actions/workflows/build-and-release.yml)
+
 # NewTab
 
 [English](README.md) · **简体中文**
