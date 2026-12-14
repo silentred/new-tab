@@ -1,0 +1,50 @@
+apps/extension/test/sync.test.ts
+  s_cd86b2a2736856::t_a7dc8e43972181 47-65
+apps/extension/public/manifest.json
+  s_cd86b2a2736856::t_bcfa7b113f9197 6
+docs/development.md
+  s_cd86b2a2736856::t_aa4bf179115a04 33-47
+  s_cd86b2a2736856::t_1d47fe1d63f9c1 48
+apps/extension/test/build.mjs
+  s_cd86b2a2736856::t_a7dc8e43972181 9
+package.json
+  s_cd86b2a2736856::t_bcfa7b113f9197 7
+apps/extension/src/sync.ts
+  s_cd86b2a2736856::t_bcfa7b113f9197 1,28,61
+docs/deployment.md
+  s_cd86b2a2736856::t_aa4bf179115a04 3
+README.md
+  s_cd86b2a2736856::t_aa4bf179115a04 20-21
+apps/extension/src/cloud.ts
+  s_cd86b2a2736856::t_bcfa7b113f9197 25,27,38-40
+  s_cd86b2a2736856::t_128a48479f7eb9 41-42
+apps/extension/src/settings.tsx
+  s_cd86b2a2736856::t_bcfa7b113f9197 4,171,178,255
+apps/extension/test/chrome.md
+  s_cd86b2a2736856::t_98b3f5fa54d4b0 21-26
+apps/extension/test/cloud.test.ts
+  s_cd86b2a2736856::t_a7dc8e43972181 17-23,34-46
+  s_cd86b2a2736856::t_46d5bbbcd53491 47-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2ce0415f369a78892b22a3f423f00772169f7882",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_98b3f5fa54d4b0": 22,
+    "t_a7dc8e43972181": 22,
+    "t_aa4bf179115a04": 22,
+    "t_bcfa7b113f9197": 22
+  }
+}
