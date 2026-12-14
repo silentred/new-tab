@@ -1,0 +1,16 @@
+README.md
+  h_c0d7905c95f933 1-2
+README_cn.md
+  h_c0d7905c95f933 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "813d2f8252ee82882ba0f541a690c2d9ab821f61",
+  "prompts": {},
+  "humans": {
+    "h_c0d7905c95f933": {
+      "author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
