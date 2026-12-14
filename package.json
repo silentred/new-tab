@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.5.2",
   "scripts": {
+    "dev": "pnpm --filter @newtab/worker exec wrangler dev --local --ip 127.0.0.1 --port 8787 --local-protocol http --var ACCESS_TOKEN:newtab-local-test",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r --if-present build",

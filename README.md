@@ -17,6 +17,8 @@ NewTab 是一个离线优先的 Chrome 新标签页扩展，用分组管理常�
 
 ## 可选的私有同步
 
+本机测试无需证书或 Cloudflare 账号。安装依赖后在项目根目录执行 `pnpm dev`，在扩展设置中填写 `http://127.0.0.1:8787` 和测试密钥 `newtab-local-test`。详见[本地测试步骤](docs/development.md#本机同步测试)。
+
 同步服务需要自行部署，步骤见 [部署指南](docs/deployment.md)。在扩展设置中只填写 Worker 的 HTTPS 基地址（例如 `https://newtab.example.com`），不要追加 `/v1/bookmarks`，再填写私有 Token 并按界面确认同步方向。
 
 第一台设备通常选择「保留本地，覆盖云端」。第二台及后续设备应选择「保留云端，覆盖本地」，避免用新设备的初始内容覆盖已有云端收藏。确认覆盖前请核对界面显示的数量和更新时间。

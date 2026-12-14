@@ -44,6 +44,25 @@ function memoryStore(initialState: Local) {
   }
 }
 
+test('local HTTP sync checks and revokes only its own host permission', async () => {
+  const at = '2026-12-13T00:00:00.000Z'
+  const memory = memoryStore({
+    doc: initial(at), revision: 1, pending: true,
+    binding: { id: 'local', base: 'http://127.0.0.1:8787', token: 'fake', etag: '"1"', lastSync: at },
+  })
+  const origins = ['http://127.0.0.1/*']
+  const scheduler = createSyncScheduler({
+    store: memory.store,
+    contains: async (permission) => permission.origins?.[0] === origins[0],
+    send: async () => new Response(null, { status: 204, headers: { ETag: '"2"' } }),
+    now: () => at,
+  })
+  await scheduler.requestSync()
+  assert.equal(memory.saved().pending, false)
+  assert.equal(permissionRevoked(memory.saved(), ['https://127.0.0.1/*']).issue, undefined)
+  assert.equal(permissionRevoked(memory.saved(), origins).issue, 'auth')
+})
+
 test('an edit during an upload schedules one serialized follow-up upload', async () => {
   const at = '2026-12-13T00:00:00.000Z'
   const memory = memoryStore({

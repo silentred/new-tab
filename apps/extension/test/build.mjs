@@ -6,7 +6,7 @@ const manifest = JSON.parse(readFileSync('dist/manifest.json', 'utf8'))
 assert.equal(manifest.manifest_version, 3)
 assert.equal(manifest.chrome_url_overrides.newtab, 'newtab.html')
 assert.equal(manifest.options_page, 'settings.html')
-assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
+assert.deepEqual(manifest.optional_host_permissions, ['https://*/*', 'http://127.0.0.1/*', 'http://localhost/*'])
 assert.deepEqual([...manifest.permissions].sort(), ['favicon', 'storage'])
 for (const file of [manifest.background.service_worker, manifest.chrome_url_overrides.newtab]) {
   assert.ok(existsSync(`dist/${file}`), file)

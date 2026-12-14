@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Comparison, Direction } from './binding.ts'
-import { endpoint } from './cloud.ts'
+import { endpoint, hostPermission } from './cloud.ts'
 import type { SettingsResponse } from './background.ts'
 import './settings.css'
 
@@ -168,14 +168,14 @@ function App() {
       clean = endpoint(base)
       if (!token || /\s/.test(token)) throw new Error('invalid token')
     } catch {
-      setError('请输入有效的 HTTPS 服务地址和访问密钥。')
+      setError('请检查服务地址和访问密钥。只有 127.0.0.1 和 localhost 可以使用 HTTP。')
       return
     }
 
     actionLocked.current = true
     setBusy(true)
     try {
-      const origin = `https://${new URL(clean).hostname}/*`
+      const origin = hostPermission(clean)
       const granted = await chrome.permissions.request({ origins: [origin] })
       if (!granted) throw new Error('permission')
       setBase(clean)
@@ -252,7 +252,7 @@ function App() {
       <form onSubmit={(event) => void verify(event)}>
         <label htmlFor="endpoint">服务地址</label>
         <input id="endpoint" type="url" inputMode="url" autoComplete="url" placeholder="https://newtab.example.com" value={base} onChange={(event) => changeBase(event.target.value)} disabled={busy} required />
-        <p className="field-hint">只会申请访问这个服务域名，不会获得其他网站权限。</p>
+        <p className="field-hint">使用 HTTPS 地址。本机测试可填 http://127.0.0.1:8787。仅申请访问所填主机。</p>
 
         <label htmlFor="token">访问密钥（Token）</label>
         <input id="token" type="password" autoComplete="off" placeholder={status.enabled ? '输入密钥以重新验证' : '输入部署时设置的密钥'} value={token} onChange={(event) => { setToken(event.target.value); setError('') }} disabled={busy} required />

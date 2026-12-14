@@ -14,6 +14,13 @@ function assertCode(code: CloudError['code']) {
 test('rejects unsafe endpoints and normalizes safe deployment paths', () => {
   for (const value of [
     'http://a.test',
+    'http://localhost.example:8787',
+    'http://127.0.0.1.example:8787',
+    'http://192.168.1.10:8787',
+    'http://0.0.0.0:8787',
+    'http://localhost@remote.test',
+    'http://user:pass@localhost:8787',
+    'http://127.0.0.1:8787/?token=x',
     'https://u:p@a.test',
     'https://a.test/?secret=x',
     'https://a.test/#secret',
@@ -22,6 +29,21 @@ test('rejects unsafe endpoints and normalizes safe deployment paths', () => {
   }
 
   assert.equal(endpoint('  https://a.test/prefix///  '), 'https://a.test/prefix')
+})
+
+test('local HTTP endpoints keep their protocol and port for authenticated requests', async () => {
+  for (const host of ['localhost', '127.0.0.1']) {
+    const base = `http://${host}:8787`
+    assert.equal(endpoint(base + '/'), base)
+    const api = cloud({ ...credentials, base }, async (input, init) => {
+      const request = new Request(input, init)
+      assert.equal(request.url, base + '/v1/bookmarks')
+      assert.equal(request.headers.get('Authorization'), 'Bearer fake')
+      assert.equal(request.redirect, 'error')
+      return Response.json({ code: EMPTY_CODE }, { status: 404 })
+    })
+    assert.deepEqual(await api.read(), { kind: 'missing' })
+  }
 })
 
 test('only the agreed error code represents an empty bucket', async () => {

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "manifest_version": 3,
   "permissions": ["storage", "favicon"],
-  "optional_host_permissions": ["https://*/*"],
+  "optional_host_permissions": ["https://*/*", "http://127.0.0.1/*", "http://localhost/*"],
   "options_page": "settings.html",
   "background": {
     "service_worker": "background.js",

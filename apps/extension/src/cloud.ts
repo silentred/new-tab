@@ -22,8 +22,9 @@ export function endpoint(raw: string): string {
   } catch {
     throw new CloudError('invalid')
   }
+  const localHttp = url.protocol === 'http:' && (url.hostname === '127.0.0.1' || url.hostname === 'localhost')
   if (
-    url.protocol !== 'https:' ||
+    (url.protocol !== 'https:' && !localHttp) ||
     url.username ||
     url.password ||
     url.search ||
@@ -32,6 +33,11 @@ export function endpoint(raw: string): string {
     throw new CloudError('invalid')
   }
   return url.href.replace(/\/+$/, '')
+}
+
+export function hostPermission(base: string): string {
+  const { protocol, hostname } = new URL(endpoint(base))
+  return `${protocol}//${hostname}/*`
 }
 
 function authorization(credentials: Credentials): string {

@@ -1,4 +1,4 @@
-import { CloudError, cloud, type Remote } from './cloud.ts'
+import { CloudError, cloud, hostPermission, type Remote } from './cloud.ts'
 import type { Local, stateStore } from './store.ts'
 
 export type Result = Remote | { kind: 'uploaded'; etag: string }
@@ -25,7 +25,7 @@ export function finish(now: Local, start: Local, result: Result, at: string): Lo
 
 export function permissionRevoked(state: Local, removedOrigins: readonly string[]): Local {
   if (!state.binding || state.issue === 'auth') return state
-  const origin = `https://${new URL(state.binding.base).hostname}/*`
+  const origin = hostPermission(state.binding.base)
   return removedOrigins.includes(origin)
     ? { ...state, revision: state.revision + 1, issue: 'auth' }
     : state
@@ -58,7 +58,7 @@ export function createSyncScheduler(dependencies: SchedulerDependencies) {
           const snapshot = start
           const mode = intent(snapshot)
           if (!snapshot.binding || mode === 'idle') continue
-          const origins = [`https://${new URL(snapshot.binding.base).hostname}/*`]
+          const origins = [hostPermission(snapshot.binding.base)]
           if (!await dependencies.contains({ origins })) throw new CloudError('auth')
           const api = cloud(snapshot.binding, dependencies.send)
           const result: Result = mode === 'push'
