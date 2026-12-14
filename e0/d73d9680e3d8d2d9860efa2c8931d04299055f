@@ -1,0 +1,72 @@
+apps/worker/.gitignore
+  s_cd86b2a2736856::t_9b03c10e773370 2
+apps/worker/test/release.mjs
+  s_cd86b2a2736856::t_3cfd3d3117faa6 1-41
+apps/worker/README.md
+  s_cd86b2a2736856::t_56c89af0ab683b 1-2,4-26
+  s_cd86b2a2736856::t_ae52c962703b56 3
+README.md
+  s_cd86b2a2736856::t_bdbf0812818381 5,9,26,30
+  s_cd86b2a2736856::t_31ba48a626603e 3,7,11,13-16,18,20,22-24,28-29,31-39
+docs/deployment_cn.md
+  s_cd86b2a2736856::t_590c771071e00c 3,5-9,21-33
+.github/workflows/build-and-release.yml
+  s_cd86b2a2736856::t_4383b7cfe4bb50 1-68
+apps/worker/test/http.test.ts
+  s_cd86b2a2736856::t_3045dc868f9ae5 4,16-18,39,78-80
+  s_cd86b2a2736856::t_a42be5099d5ef0 75-77,82-85
+  s_cd86b2a2736856::t_88e91eb13ba7c4 31-38,40-42,81
+apps/worker/src/index.ts
+  s_cd86b2a2736856::t_9b03c10e773370 1,27-29
+apps/worker/build-info.mjs
+  s_cd86b2a2736856::t_9b03c10e773370 2-3,12
+  s_cd86b2a2736856::t_d1e163454a23a3 1,4-11
+package.json
+  s_cd86b2a2736856::t_56c89af0ab683b 12
+apps/worker/release.mjs
+  s_cd86b2a2736856::t_56c89af0ab683b 1-37
+docs/development_cn.md
+  s_cd86b2a2736856::t_57f6aba23749c4 51-59,61-72,75-76,79
+  s_cd86b2a2736856::t_bdbf0812818381 60
+README_cn.md
+  s_cd86b2a2736856::t_c245559c308bfc 1-4,6-8,10-25,27-39
+  s_cd86b2a2736856::t_bdbf0812818381 5,9,26
+apps/worker/wrangler.jsonc
+  s_cd86b2a2736856::t_9b03c10e773370 5-6,8
+  s_cd86b2a2736856::t_d1e163454a23a3 7
+  s_cd86b2a2736856::t_72e764b781fe12 2-4
+  s_cd86b2a2736856::t_fed7f7260f804b 9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e0d73d9680e3d8d2d9860efa2c8931d04299055f",
+  "prompts": {},
+  "sessions": {
+    "s_cd86b2a2736856": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26a7e-1810-7a73-af8d-4085457baaa3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  },
+  "trace_turns": {
+    "t_2b2fac389e8238": 28,
+    "t_3045dc868f9ae5": 26,
+    "t_31ba48a626603e": 32,
+    "t_3cfd3d3117faa6": 28,
+    "t_4383b7cfe4bb50": 31,
+    "t_56c89af0ab683b": 28,
+    "t_57f6aba23749c4": 31,
+    "t_590c771071e00c": 31,
+    "t_88e91eb13ba7c4": 25,
+    "t_9b03c10e773370": 25,
+    "t_a42be5099d5ef0": 25,
+    "t_ae52c962703b56": 28,
+    "t_bdbf0812818381": 33,
+    "t_c245559c308bfc": 32,
+    "t_d1e163454a23a3": 26
+  }
+}
