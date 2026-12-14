@@ -1,3 +1,4 @@
 /worker-configuration.d.ts
+/build-info.generated.ts
 /dist/
 /.wrangler/

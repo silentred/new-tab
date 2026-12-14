@@ -1,8 +1,12 @@
 # 部署私有同步服务
 
-一个 Worker、一个私有 R2 存储桶和一份共享密钥对应一份收藏数据。R2 应保持私有，Cloudflare 凭证由部署者保管。远程服务必须使用 HTTPS。如仅在本机测试，可直接[启动本地 HTTP 服务](development.md#本机同步测试)。
+一个 Worker、一个私有 R2 存储桶和一份共享密钥对应一份收藏数据。R2 应保持私有，Cloudflare 凭证由部署者保管。远程服务必须使用 HTTPS。如仅在本机测试，可直接[启动本地 HTTP 服务](development_cn.md#本机同步测试)。
 
-## 准备和部署
+## 使用部署包
+
+解压 `newtab-worker.zip` 后，按包内的 [README](../apps/worker/README.md) 部署。包内已包含 Worker 和共享代码，无需下载项目源码。要自行生成部署包，在安装依赖后从仓库根目录执行 `pnpm release:worker`。
+
+## 从源码部署
 
 在 Cloudflare 控制台确认待使用账号已启用 Workers 与 R2，然后由部署者在仓库中执行：
 
@@ -14,7 +18,19 @@ pnpm exec wrangler deploy
 pnpm exec wrangler secret put ACCESS_TOKEN
 ```
 
-`ACCESS_TOKEN` 由部署者在最后一条命令的交互提示中输入。使用密码管理器生成并保存高强度随机值，不要把它写进命令、配置、仓库或日志。Secret 尚未配置时，Worker 会拒绝所有请求。
+`ACCESS_TOKEN` 由部署者在最后一条命令的交互提示中输入。使用密码管理器生成并保存高强度随机值，不要把它写进命令、配置、仓库或日志。Secret 尚未配置时，Worker 会拒绝所有收藏读写请求。
+
+## 查看后端构建信息
+
+直接在浏览器打开 Worker 的根地址即可查看构建信息。本地运行 `pnpm dev` 时访问 `http://127.0.0.1:8787/`。公开接口 `GET /` 返回 HTTP 200，响应示例如下。
+
+```json
+{"build_time":"2026-12-14T05:20:29.577Z","commit_hash":"2ce0415f369a78892b22a3f423f00772169f7882"}
+```
+
+`build_time` 是 Wrangler 构建时写入的 UTC 时间。`commit_hash` 是构建时 Git HEAD 的完整提交哈希，未提交的修改不会改变该值。使用不含 Git 历史的源码包构建时，若无法读取提交哈希，该字段为 `null`。
+
+该接口无需密钥，也不会访问 R2。要验证存储和密钥，请使用扩展的「验证连接」。
 
 部署后检查以下项目：
 

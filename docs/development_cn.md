@@ -48,10 +48,32 @@ HTTP 仅支持 `127.0.0.1` 和 `localhost`。测试密钥是公开的，请只�
 
 ## 生成发行包
 
-在仓库根目录执行：
+在仓库根目录按需运行以下命令。两个包独立生成，均不会部署到 Cloudflare。
+
+| 命令 | 产物 | 用途 |
+| --- | --- | --- |
+| `pnpm release:local` | `release/newtab.zip` | 解压后加载到 Chrome |
+| `pnpm release:worker` | `release/newtab-worker.zip` | 解压后按包内 README 部署到 Cloudflare |
+
+扩展打包会执行全量检查、扩展冒烟测试和压缩包布局检查。Worker 打包会检查并测试后端和共享代码，构建包含共享逻辑的 `index.js`，附上独立的 `wrangler.jsonc` 和部署说明。脚本会在临时目录解压并验证接口和 Wrangler dry-run，全部通过后才替换旧的 Worker 包。
+
+`release/` 是本地产物，不应提交到仓库。
+
+## GitHub 自动构建和发布
+
+[Build and Release](../.github/workflows/build-and-release.yml) 使用锁文件安装依赖，运行上述两个打包命令。可以在 GitHub Actions 的运行详情页下载 `newtab-packages`，解压后得到扩展和 Worker 两个 ZIP。
+
+| 触发方式 | 结果 |
+| --- | --- |
+| 向 `main` 提交 PR、推送到 `main`，或在 Actions 手动运行 | 构建并保存测试通过的安装包 |
+| 推送版本标签，例如 `v0.1.0` | 创建正式 GitHub Release |
+| 推送带预发布后缀的标签，例如 `v0.2.0-rc.1` | 创建 GitHub 预发布版本 |
+
+发布前检查 `apps/extension/public/manifest.json` 中的扩展版本。工作流不会改写它。确认目标提交后，使用尚未发布的版本号创建并推送标签，例如：
 
 ```bash
-pnpm release:local
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
-该命令会完成全量检查、扩展冒烟检查，再以一次性暂存目录生成 `release/newtab.zip` 并检查压缩包布局。每次运行都会替换旧包，避免把过期文件混入新包。`release/` 是本地产物，不应提交到仓库。
+只有标签推送会触发发布。工作流将已验证的 `newtab.zip` 和 `newtab-worker.zip` 作为独立附件上传，并自动生成发布说明。发布使用 GitHub 提供的 `GITHUB_TOKEN`，无需 Cloudflare 密钥，也不会部署 Worker 或上传 Chrome 应用商店。

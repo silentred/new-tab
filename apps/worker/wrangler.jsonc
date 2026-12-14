@@ -1,11 +1,20 @@
 {
-  "name": "newtab",
-  "main": "src/index.ts",
-  "compatibility_date": "2026-01-01",
-  "r2_buckets": [
-    {
-      "binding": "BOOKMARKS",
-      "bucket_name": "newtab-bookmarks"
-    }
-  ]
+	"name": "newtab",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-01-01",
+	"build": {
+		"command": "node build-info.mjs",
+		"watch_dir": ["src", "build-info.mjs"]
+	},
+	"r2_buckets": [
+		{
+			"binding": "BOOKMARKS",
+			"bucket_name": "newtab-bookmarks"
+		},
+		{
+			"bucket_name": "newtab-bookmarks",
+			"binding": "newtab_bookmarks",
+			"remote": true
+		}
+	]
 }

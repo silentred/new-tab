@@ -9,6 +9,7 @@
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r --if-present build",
     "check": "pnpm typecheck && pnpm test && pnpm build",
+    "release:worker": "pnpm --filter @newtab/worker... typecheck && pnpm --filter @newtab/worker... test && pnpm --filter @newtab/worker build && node apps/worker/release.mjs",
     "release:local": "set -e; pnpm check; pnpm --filter @newtab/extension smoke; mkdir -p release; stage=$(mktemp -d \"$PWD/release/pkg.XXXXXX\"); (cd apps/extension/dist && zip -qr \"$stage/newtab.zip\" .); mv \"$stage/newtab.zip\" release/newtab.zip; rmdir \"$stage\"; node apps/extension/test/release.mjs"
   },
   "devDependencies": {

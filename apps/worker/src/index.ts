@@ -1,3 +1,4 @@
+import buildInfo from '../build-info.generated.ts'
 import { bodyOf, BodyError } from './body.ts'
 import { initialize, KEY, nocache, read, saved } from './objects.ts'
 
@@ -23,6 +24,9 @@ function unavailable(): Response {
 const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url)
+    if (url.pathname === '/' && request.method === 'GET') {
+      return Response.json(buildInfo, { headers: nocache })
+    }
     if (url.pathname !== '/v1/bookmarks') {
       return Response.json({ error: 'Not found' }, { status: 404, headers: nocache })
     }

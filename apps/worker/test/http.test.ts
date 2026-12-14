@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -12,6 +12,9 @@ import { EMPTY_CODE, encode, initial, MAX_BYTES } from '@newtab/shared'
 import worker, { type WorkerEnv } from '../src/index.ts'
 import { bodyOf, BodyError } from '../src/body.ts'
 import { BACKUP, read } from '../src/objects.ts'
+
+const git = spawnSync('git', ['log', '-1', '--format=%H'], { cwd: import.meta.dirname, encoding: 'utf8' })
+const expectedCommit = git.status === 0 ? git.stdout.trim() : null
 
 async function unusedPort() {
   const server = createServer()
@@ -24,6 +27,18 @@ async function unusedPort() {
   await once(server, 'close')
   return port
 }
+
+test('GET / exposes only build information without credentials or R2', async () => {
+  const response = await worker.fetch(new Request('https://worker.test/'), {} as WorkerEnv)
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('Content-Type') ?? '', /^application\/json/)
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
+  const metadata = await response.json() as { build_time: string }
+  assert.deepEqual(metadata, {
+    build_time: new Date(metadata.build_time).toISOString(),
+    commit_hash: expectedCommit,
+  })
+})
 
 test('isolated R2 lifecycle', async (t) => {
   const path = await mkdtemp(join(tmpdir(), 'newtab-r2-'))
@@ -56,6 +71,17 @@ test('isolated R2 lifecycle', async (t) => {
     }
   }
   assert(ready, 'Wrangler did not become ready')
+
+  const root = new URL('/', url)
+  const info = await fetch(root)
+  assert.equal(info.status, 200)
+  const metadata = await info.json() as { build_time: string; commit_hash: string | null }
+  assert.equal(metadata.commit_hash, expectedCommit)
+  assert.equal(Object.hasOwn(metadata, 'version'), false)
+  assert.ok(Number.isFinite(Date.parse(metadata.build_time)))
+  await delay(20)
+  assert.deepEqual(await (await fetch(root)).json(), metadata)
+  assert.equal((await fetch(root, { method: 'POST' })).status, 404)
 
   const unauthorized = await fetch(url)
   assert.equal(unauthorized.status, 401)

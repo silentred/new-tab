@@ -1,26 +1,39 @@
 # NewTab
 
-NewTab 是一个离线优先的 Chrome 新标签页扩展，用分组管理常用网站。收藏默认只保存在本机，需要多设备使用时可以自行部署私有同步服务。
+**English** · [简体中文](README_cn.md)
 
-## 安装扩展
+NewTab organizes your favorite sites on Chrome’s new tab page. **Host your own private sync service** with Cloudflare Workers and R2 to get **free cloud sync** across devices within Cloudflare’s free tier.
 
-1. 下载发行包 `newtab.zip`，解压到一个长期保留的目录。
-2. 打开 `chrome://extensions`，开启右上角「开发者模式」。
-3. 选择「加载已解压的扩展程序」，选择刚才的目录。
-4. 打开新标签页开始使用。升级时替换目录内容，再在扩展管理页点击「重新加载」。
+Group sites by activity and drag them to reorder them or move them between groups. Each icon starts with the first two characters of the site name. You can change its background color, supply an image URL, or use the site’s favicon.
 
-从源码安装时，先按 [开发指南](docs/development.md) 构建，再加载 `apps/extension/dist`。
+![NewTab showing colorful shortcuts grouped into everyday sites, work, and development](docs/home-preview.png)
 
-## 纯本地使用
+## Install the extension
 
-不配置同步即可使用全部收藏、分组和排序功能。数据保存在 Chrome 的扩展本地存储中，不会发送到云端。清除浏览器资料或移除扩展可能同时删除这些数据，重要收藏请自行保留备份。
+1. Download `newtab.zip` from GitHub Releases and extract it to a folder you plan to keep.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder.
+4. Open a new tab. To upgrade later, replace the files in that same folder and click **Reload** on the extension card.
 
-## 可选的私有同步
+To build from source, follow the [development guide (Chinese)](docs/development_cn.md) and load `apps/extension/dist`.
 
-本机测试无需证书或 Cloudflare 账号。安装依赖后在项目根目录执行 `pnpm dev`，在扩展设置中填写 `http://127.0.0.1:8787` 和测试密钥 `newtab-local-test`。详见[本地测试步骤](docs/development.md#本机同步测试)。
+## Set up private cloud sync
 
-同步服务需要自行部署，步骤见 [部署指南](docs/deployment.md)。在扩展设置中只填写 Worker 的 HTTPS 基地址（例如 `https://newtab.example.com`），不要追加 `/v1/bookmarks`，再填写私有 Token 并按界面确认同步方向。
+1. Download `newtab-worker.zip` from the same release. Extract it and follow the [deployment instructions (Chinese)](apps/worker/README.md) to deploy the Worker, bind a private R2 bucket, and set an access token. You can also [deploy from source (Chinese)](docs/deployment_cn.md).
+2. Click the gear icon on the new tab page. Enter the Worker’s HTTPS base URL (for example, `https://newtab.example.com`) and your access token. Leave off `/v1/bookmarks`.
+3. Click **Verify connection** (验证连接) and allow access to the Worker’s host. Compare the site counts and last modified times, choose which copy to keep, then confirm the overwrite.
 
-第一台设备通常选择「保留本地，覆盖云端」。第二台及后续设备应选择「保留云端，覆盖本地」，避免用新设备的初始内容覆盖已有云端收藏。确认覆盖前请核对界面显示的数量和更新时间。
+![First sync dialog comparing the local and cloud collections and offering a choice of which copy to keep](docs/first-sync.png)
 
-同步以最后一次成功写入云端的完整收藏为准，不会合并两台设备的并发修改。离线设备恢复联网后可能覆盖另一台设备刚上传的内容，编辑前请先让设备完成同步。
+| What you want to do | Which option to choose |
+| --- | --- |
+| Upload this device’s collection for the first time | **Keep local, overwrite cloud** (保留本地，覆盖云端) |
+| Bring an existing cloud collection to a new device | **Keep cloud, overwrite local** (保留云端，覆盖本地) |
+
+Other devices check for updates when you open or return to a new tab. The last successful upload replaces the entire collection. Changes made on different devices do not merge, so an offline device can overwrite newer changes when it reconnects.
+
+## Use NewTab on one device
+
+You can manage sites, groups, and their order without setting up sync. Chrome stores the collection locally. Keep a backup of important links, since removing the extension or clearing your browser profile can erase them.
+
+To test sync on your computer, install the project dependencies and run `pnpm dev` from the repository root. Enter `http://127.0.0.1:8787` and the test token `newtab-local-test` in the extension settings. This works without a certificate or a Cloudflare account. See the [local testing guide (Chinese)](docs/development_cn.md#本机同步测试).
